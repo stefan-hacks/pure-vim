@@ -2,58 +2,192 @@
 
 # pure-vim
 
-**A single `vimrc`. Optional modules. Zero plugins. Maximum capability.**
+**Two vimrc versions. Optional modules. Zero plugins. Maximum capability.**
 
-Built for Vim 9.1+ on any Linux system — just drop it in and start editing.
+Built for any Linux system — from your daily driver to a bare production server.
 
 </div>
 
 ---
 
-## Installation
+## Two Versions for Two Worlds
 
-Choose the method that fits your workflow.
+`pure-vim` ships with **two** vimrc files because the Vim version on your workstation and your production servers are rarely the same.
 
-### Quick Try — No Install (Nix)
+| File | Vim Version | Use Case |
+|---|---|---|
+| `vimrc` | **Vim 9.1+** | Daily development. Modern features, modular loader, optional `core/` and `ftplugin/` modules. |
+| `vimrc-vim-8.2` | **Vim 8.2+** | Production servers, containers, CI/CD runners, and older distros. Self-contained single file. |
 
-```bash
-# Launch Vim with pure-vim config directly from GitHub
-nix run github:stefan-hacks/pure-vim
+> **Why Vim 8.2?** Most enterprise Linux distributions (RHEL 8/9, CentOS 7/8, Ubuntu 20.04 LTS, Debian 11) ship Vim 8.2 by default. It is the most common version you'll encounter on servers you can't upgrade. The `vimrc-vim-8.2` file is deliberately self-contained: drop it in and it works — no modules, no extra directories, no surprises.
 
-# Or clone first, then run locally
-nix run . -- somefile.py
-```
-
-This downloads the flake, opens Vim with the config, and discards everything on exit. Perfect for testing.
+Both versions share the same **Catppuccin theme**, **commenting engine**, **infrastructure syntax detection**, and **key mappings**. The 9.1+ version simply adds newer Vim capabilities (mode-colored statusline via `ModeChanged`, popup menu wildoptions, cursorlineopt) and the ability to auto-load language modules.
 
 ---
 
-### Full Install (with modules)
+## Installation
+
+Choose the method that fits your platform.
+
+### Quick Install Script (Any Linux)
 
 ```bash
+# Clone the repo
 git clone https://github.com/stefan-hacks/pure-vim.git ~/Projects/pure-vim
 cd ~/Projects/pure-vim
+
+# For Vim 9.1+ (workstation / daily driver)
+./install.sh
+
+# For Vim 8.2 (production servers / older distros)
+./install.sh --legacy
+
+# Also install language tooling (fzf, bat, ripgrep, linters, formatters)
+./install.sh --legacy --tools
+```
+
+The script auto-detects your package manager, symlinks the correct `vimrc`, and optionally installs tooling.
+
+---
+
+### Distro-Specific Quick Reference
+
+#### RHEL / CentOS / Fedora / Rocky Linux / AlmaLinux
+
+```bash
+# Install Vim (Vim 9.0+ on Fedora, 8.2 on RHEL 8/9)
+sudo dnf install vim
+
+# Clone and install
+git clone https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
+cd ~/pure-vim
+./install.sh --legacy   # RHEL 8/9 ships Vim 8.2
+# or
+./install.sh            # Fedora 39+ ships Vim 9.1+
+```
+
+#### Debian / Ubuntu
+
+```bash
+# Debian 12 / Ubuntu 22.04+ ship Vim 9.0+
+# Ubuntu 20.04 LTS ships Vim 8.1 — use --legacy
+sudo apt-get install vim
+
+git clone https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
+cd ~/pure-vim
+./install.sh            # Debian 12+, Ubuntu 22.04+
+# or
+./install.sh --legacy   # Ubuntu 20.04 LTS, Debian 11
+```
+
+#### Arch / Manjaro / EndeavourOS
+
+```bash
+# Arch ships latest Vim (9.1+)
+sudo pacman -S vim
+
+git clone https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
+cd ~/pure-vim
 ./install.sh
 ```
 
-This symlinks the repo into `~/.vim/` so `core/` and `ftplugin/` are discovered.
-
-### Minimal Install (vimrc only)
+#### openSUSE / SUSE Linux Enterprise
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc -o ~/.vimrc
+sudo zypper install vim
+
+git clone https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
+cd ~/pure-vim
+./install.sh
 ```
 
-### Home Manager (Declarative)
+#### Alpine Linux
+
+```bash
+sudo apk add vim
+
+git clone https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
+cd ~/pure-vim
+./install.sh --legacy   # Alpine typically ships Vim 8.2
+```
+
+#### Generic / No Package Manager
+
+```bash
+# Minimal install — vimrc only
+curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc -o ~/.vimrc
+
+# Legacy (Vim 8.2) minimal install
+curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc-vim-8.2 -o ~/.vimrc
+```
+
+---
+
+### NixOS
+
+#### Flakes (Recommended)
+
+Add `pure-vim` as an input to your `flake.nix`:
 
 ```nix
-# In your home-manager configuration
+{
+  inputs.pure-vim.url = "github:stefan-hacks/pure-vim";
+
+  outputs = { self, nixpkgs, pure-vim, ... }:
+    # In your NixOS configuration
+    {
+      nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          pure-vim.nixosModules.default
+          {
+            programs.pure-vim = {
+              enable = true;
+              # enableLanguageTools = true;  # Optional: install fzf, bat, ripgrep, linters
+            };
+          }
+        ];
+      };
+    };
+}
+```
+
+#### Standard `configuration.nix` (No Flakes)
+
+```nix
+{ config, pkgs, ... }:
+
+let
+  pure-vim = pkgs.fetchFromGitHub {
+    owner = "stefan-hacks";
+    repo = "pure-vim";
+    rev = "main";
+    sha256 = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";  # Update with nix-prefetch-git
+  };
+in
+{
+  # Option 1: Install vim with pure-vim config system-wide
+  environment.systemPackages = with pkgs; [ vim ];
+  environment.etc."vim/vimrc".source = "${pure-vim}/vimrc";
+  environment.variables.EDITOR = "vim";
+
+  # Option 2: Use the vim 8.2 legacy config for older environments
+  # environment.etc."vim/vimrc".source = "${pure-vim}/vimrc-vim-8.2";
+}
+```
+
+> To get the correct `sha256`, run: `nix-prefetch-git --url https://github.com/stefan-hacks/pure-vim.git --rev main`
+
+#### Home Manager
+
+```nix
 { inputs, ... }: {
   imports = [ inputs.pure-vim.homeManagerModules.default ];
 
   programs.pure-vim = {
     enable = true;
     enableLanguageTools = true;  # Installs fzf, bat, ripgrep, linters, formatters
+    # legacy = true;             # Use vimrc-vim-8.2 instead of vimrc
   };
 }
 ```
@@ -65,7 +199,7 @@ Then add the input to your flake:
 pure-vim.url = "github:stefan-hacks/pure-vim";
 ```
 
-### NixOS / Nix Profile (Imperative)
+#### Nix Profile (Imperative)
 
 ```bash
 # Install into your profile
@@ -75,11 +209,21 @@ nix profile install github:stefan-hacks/pure-vim
 nix build github:stefan-hacks/pure-vim
 ```
 
-### Development Shell
+#### Development Shell
 
 ```bash
 # Enter a shell with all tools (vim, fzf, bat, ripgrep, linters, formatters)
 nix develop github:stefan-hacks/pure-vim
+```
+
+#### Quick Try (No Install)
+
+```bash
+# Launch Vim with pure-vim config directly from GitHub
+nix run github:stefan-hacks/pure-vim
+
+# Or clone first, then run locally
+nix run . -- somefile.py
 ```
 
 ---
@@ -88,7 +232,7 @@ nix develop github:stefan-hacks/pure-vim
 
 `pure-vim` is a carefully crafted, self-contained Vim configuration designed for infrastructure engineers, developers, and anyone who needs a powerful editing environment on machines where they can't (or won't) install plugins.
 
-The core lives in **one file** (`vimrc`). Optional modules (`core/`, `ftplugin/`) extend it with fuzzy finding, language-specific tooling, and more — but the base config works perfectly standalone.
+The core lives in **one file** (`vimrc` or `vimrc-vim-8.2`). Optional modules (`core/`, `ftplugin/`) extend the modern version with fuzzy finding, language-specific tooling, and more — but the base config works perfectly standalone.
 
 No plugin manager. No `colors/` directory. No internet required.
 
@@ -212,7 +356,7 @@ A custom statusline that changes color based on your current mode:
 - **Red** — Replace
 - **Peach** — Command-line
 
-Updates instantly via the `ModeChanged` autocommand.
+Updates instantly via the `ModeChanged` autocommand (Vim 9.1+). The Vim 8.2 version uses `InsertEnter`/`InsertLeave`/`CmdlineEnter`/`CmdlineLeave`/`WinEnter`/`BufEnter` for the same effect.
 
 ### 🖥️ Kitty Terminal Optimization
 
@@ -245,7 +389,8 @@ Gracefully degrades on other terminals.
 
 ## Requirements
 
-- **Vim 9.1** or newer
+- **Vim 9.1+** for the modern `vimrc` (with modules)
+- **Vim 8.2+** for the legacy `vimrc-vim-8.2` (self-contained)
 - Any Linux terminal (Kitty recommended for full feature set)
 - Zero plugins. Zero dependencies for the base config.
 - **Optional:** `fzf` + `bat` for fuzzy finding; `rg` for ripgrep search
@@ -276,27 +421,29 @@ If you use the Home Manager module or `nix develop`, the following tools are inc
 ## Directory Structure
 
 ```
-~/.vim/
-├── vimrc              # Main config (single file, works alone)
+~/.vim/                    # Modern version (Vim 9.1+)
+├── vimrc                  # Main config (single file, works alone)
 ├── core/
-│   └── fzf.vim        # Floating popup fzf + bat (optional)
+│   └── fzf.vim            # Floating popup fzf + bat (optional)
 └── ftplugin/
-    ├── sh.vim         # Bash/Shell
-    ├── nix.vim        # Nix
-    ├── yaml.vim       # YAML
-    ├── yaml.ansible.vim # Ansible
-    ├── toml.vim       # TOML
-    ├── dosini.vim     # INI
-    ├── python.vim     # Python
-    ├── go.vim         # Go
-    ├── rust.vim        # Rust
-    ├── c.vim          # C
-    ├── cpp.vim        # C++
-    ├── javascript.vim # JavaScript
-    ├── typescript.vim # TypeScript
-    ├── lua.vim        # Lua
-    ├── json.vim       # JSON
-    └── markdown.vim   # Markdown
+    ├── sh.vim             # Bash/Shell
+    ├── nix.vim            # Nix
+    ├── yaml.vim           # YAML
+    ├── yaml.ansible.vim   # Ansible
+    ├── toml.vim           # TOML
+    ├── dosini.vim         # INI
+    ├── python.vim         # Python
+    ├── go.vim             # Go
+    ├── rust.vim           # Rust
+    ├── c.vim              # C
+    ├── cpp.vim            # C++
+    ├── javascript.vim     # JavaScript
+    ├── typescript.vim     # TypeScript
+    ├── lua.vim            # Lua
+    ├── json.vim           # JSON
+    └── markdown.vim       # Markdown
+
+~/.vimrc                   # Legacy version (Vim 8.2) — single self-contained file
 ```
 
 ---
@@ -360,7 +507,7 @@ If you use the Home Manager module or `nix develop`, the following tools are inc
 ├─────────────────────────────────────┤
 │  Infrastructure Syntax & Filetypes  │
 ├─────────────────────────────────────┤
-│  Custom Commenting Engine             │
+│  Custom Commenting Engine           │
 ├─────────────────────────────────────┤
 │  Optional: Fuzzy Finding (fzf)        │
 ├─────────────────────────────────────┤
@@ -372,7 +519,7 @@ If you use the Home Manager module or `nix develop`, the following tools are inc
 └─────────────────────────────────────┘
 ```
 
-The core is a single `vimrc`. Optional modules (`core/`, `ftplugin/`) auto-load if present.
+The core is a single `vimrc`. Optional modules (`core/`, `ftplugin/`) auto-load if present (Vim 9.1+ only).
 
 ---
 

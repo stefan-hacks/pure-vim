@@ -1,42 +1,81 @@
 #!/usr/bin/env bash
 # install.sh — Install pure-vim configuration and optional tooling
-# Usage: ./install.sh [--tools]
-# Pass --tools to also install language tooling via system package manager.
+# Usage: ./install.sh [--legacy] [--tools]
+#   --legacy   Install the Vim 8.2 compatible version (vimrc-vim-8.2)
+#              Recommended for production servers and older distros.
+#   --tools    Also install language tooling via system package manager.
 
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VIM_DIR="${HOME}/.vim"
+LEGACY=false
+INSTALL_TOOLS=false
+
+# ---------- Argument parsing ----------
+for arg in "$@"; do
+  case "$arg" in
+    --legacy) LEGACY=true ;;
+    --tools)  INSTALL_TOOLS=true ;;
+    --help|-h)
+      echo "Usage: $0 [--legacy] [--tools]"
+      echo "  --legacy  Install vimrc-vim-8.2 (production server compatible)"
+      echo "  --tools   Install language tooling via system package manager"
+      exit 0
+      ;;
+  esac
+done
+
+# ---------- Vim version detection ----------
+VIM_VERSION=""
+if command -v vim >/dev/null 2>&1; then
+  VIM_VERSION=$(vim --version | head -1 | sed -n 's/.*Vi IMproved \([0-9.]\+\).*/\1/p')
+fi
+
+# Warn if legacy not requested but vim is old
+if [[ "$LEGACY" == false ]] && [[ -n "$VIM_VERSION" ]]; then
+  major=$(echo "$VIM_VERSION" | cut -d. -f1)
+  minor=$(echo "$VIM_VERSION" | cut -d. -f2)
+  if [[ "$major" -lt 9 ]] || { [[ "$major" -eq 9 ]] && [[ "${minor:-0}" -lt 1 ]]; }; then
+    echo "[pure-vim] WARNING: Detected Vim ${VIM_VERSION}."
+    echo "[pure-vim] The default vimrc requires Vim 9.1+. For Vim 8.2, run:"
+    echo "             ./install.sh --legacy"
+    echo "[pure-vim] Press Ctrl+C to abort, or Enter to continue anyway..."
+    read -r
+  fi
+fi
 
 # ---------- Package manager detection ----------
-
 detect_pm() {
-  if command -v nix >/dev/null 2>&1; then
-    echo 'nix'
-  elif command -v pacman >/dev/null 2>&1; then
-    echo 'pacman'
-  elif command -v apt-get >/dev/null 2>&1; then
-    echo 'apt'
-  elif command -v dnf >/dev/null 2>&1; then
-    echo 'dnf'
-  elif command -v yum >/dev/null 2>&1; then
-    echo 'yum'
-  elif command -v zypper >/dev/null 2>&1; then
-    echo 'zypper'
-  elif command -v apk >/dev/null 2>&1; then
-    echo 'apk'
-  elif command -v brew >/dev/null 2>&1; then
-    echo 'brew'
-  else
-    echo 'unknown'
+  if [[ -f /etc/os-release ]]; then
+    . /etc/os-release
+    case "$ID" in
+      fedora|rhel|centos|rocky|almalinux|ol) echo 'dnf' ;;
+      debian|ubuntu|linuxmint|pop) echo 'apt' ;;
+      arch|manjaro|endeavouros) echo 'pacman' ;;
+      opensuse*|suse*) echo 'zypper' ;;
+      alpine) echo 'apk' ;;
+      nixos) echo 'nix' ;;
+      *) echo 'unknown' ;;
+    esac
+    return
   fi
+  if command -v nix-env >/dev/null 2>&1; then echo 'nix'; return; fi
+  if command -v pacman >/dev/null 2>&1; then echo 'pacman'; return; fi
+  if command -v apt-get >/dev/null 2>&1; then echo 'apt'; return; fi
+  if command -v dnf >/dev/null 2>&1; then echo 'dnf'; return; fi
+  if command -v yum >/dev/null 2>&1; then echo 'yum'; return; fi
+  if command -v zypper >/dev/null 2>&1; then echo 'zypper'; return; fi
+  if command -v apk >/dev/null 2>&1; then echo 'apk'; return; fi
+  if command -v brew >/dev/null 2>&1; then echo 'brew'; return; fi
+  echo 'unknown'
 }
 
 PM="$(detect_pm)"
 
 # ---------- Tool package names by distro ----------
-
 declare -A PKGS
+
 case "$PM" in
   nix)
     PKGS[fzf]='fzf'
@@ -78,26 +117,35 @@ case "$PM" in
     PKGS[shfmt]='shfmt'
     PKGS[yamllint]='yamllint'
     PKGS[taplo]='taplo'
+    PKGS[ruff]='ruff'
+    PKGS[black]='black'
     PKGS[go]='go'
+    PKGS[rustfmt]='rustfmt'
     PKGS[clang-format]='clang'
     PKGS[cmake]='cmake'
     PKGS[nodejs]='nodejs'
     PKGS[prettier]='prettier'
+    PKGS[stylua]='stylua'
     PKGS[jq]='jq'
     ;;
   apt)
     PKGS[fzf]='fzf'
-    PKGS[bat]='bat'          
+    PKGS[bat]='bat'
     PKGS[rg]='ripgrep'
     PKGS[fd]='fd-find'
     PKGS[delta]='delta'
     PKGS[ctags]='universal-ctags'
     PKGS[shellcheck]='shellcheck'
+    PKGS[shfmt]='shfmt'
     PKGS[yamllint]='yamllint'
+    PKGS[taplo]='taplo'
+    PKGS[ruff]='ruff'
+    PKGS[black]='black'
     PKGS[go]='golang-go'
     PKGS[clang-format]='clang-format'
     PKGS[cmake]='cmake'
     PKGS[nodejs]='nodejs'
+    PKGS[prettier]='prettier'
     PKGS[jq]='jq'
     ;;
   dnf|yum)
@@ -124,6 +172,7 @@ case "$PM" in
     PKGS[delta]='delta'
     PKGS[ctags]='ctags'
     PKGS[shellcheck]='shellcheck'
+    PKGS[shfmt]='shfmt'
     PKGS[yamllint]='yamllint'
     PKGS[go]='go'
     PKGS[clang-format]='clang'
@@ -139,6 +188,7 @@ case "$PM" in
     PKGS[delta]='delta'
     PKGS[ctags]='ctags'
     PKGS[shellcheck]='shellcheck'
+    PKGS[shfmt]='shfmt'
     PKGS[yamllint]='yamllint'
     PKGS[go]='go'
     PKGS[clang-format]='clang-extra-tools'
@@ -175,9 +225,8 @@ case "$PM" in
 esac
 
 # ---------- Install functions ----------
-
 install_tools() {
-  if [ "$PM" = 'unknown' ]; then
+  if [[ "$PM" == 'unknown' ]]; then
     echo "[pure-vim] Cannot detect package manager. Install these tools manually:"
     echo "  fzf, bat, ripgrep, fd, delta, shellcheck, shfmt"
     echo "  yamllint, taplo, ruff, black, go, rustfmt, clang-format"
@@ -205,7 +254,7 @@ install_tools() {
     fi
   done
 
-  if [ ${#to_install[@]} -eq 0 ]; then
+  if [[ ${#to_install[@]} -eq 0 ]]; then
     echo "[pure-vim] All requested tools already installed."
     return
   fi
@@ -248,8 +297,16 @@ install_tools() {
 }
 
 # ---------- Main ----------
-
 echo "[pure-vim] Installing from ${REPO_DIR} ..."
+
+# Determine which vimrc to use
+if [[ "$LEGACY" == true ]]; then
+  VIMRC_SRC="${REPO_DIR}/vimrc-vim-8.2"
+  echo "[pure-vim] Using Vim 8.2 compatible config (vimrc-vim-8.2)"
+else
+  VIMRC_SRC="${REPO_DIR}/vimrc"
+  echo "[pure-vim] Using modern Vim 9.1+ config (vimrc)"
+fi
 
 # Backup existing ~/.vim/vimrc if present and not already a symlink
 if [[ -f "${VIM_DIR}/vimrc" && ! -L "${VIM_DIR}/vimrc" ]]; then
@@ -261,24 +318,29 @@ fi
 mkdir -p "${VIM_DIR}"
 
 # Symlink vimrc
-ln -sf "${REPO_DIR}/vimrc" "${VIM_DIR}/vimrc"
+ln -sf "$VIMRC_SRC" "${VIM_DIR}/vimrc"
 
-# Symlink core/ and ftplugin/ directories
-if [[ -d "${REPO_DIR}/core" ]]; then
-    ln -sfn "${REPO_DIR}/core" "${VIM_DIR}/core"
-    echo "[pure-vim] Linked core/ modules"
-fi
+# Symlink core/ and ftplugin/ directories (only for modern vimrc)
+if [[ "$LEGACY" == false ]]; then
+  if [[ -d "${REPO_DIR}/core" ]]; then
+      ln -sfn "${REPO_DIR}/core" "${VIM_DIR}/core"
+      echo "[pure-vim] Linked core/ modules"
+  fi
 
-if [[ -d "${REPO_DIR}/ftplugin" ]]; then
-    ln -sfn "${REPO_DIR}/ftplugin" "${VIM_DIR}/ftplugin"
-    echo "[pure-vim] Linked ftplugin/ modules"
+  if [[ -d "${REPO_DIR}/ftplugin" ]]; then
+      ln -sfn "${REPO_DIR}/ftplugin" "${VIM_DIR}/ftplugin"
+      echo "[pure-vim] Linked ftplugin/ modules"
+  fi
+else
+  echo "[pure-vim] Legacy mode: core/ and ftplugin/ are NOT linked."
+  echo "[pure-vim] The 8.2 vimrc is self-contained and does not load modules."
 fi
 
 # Ensure persistent directories exist
 mkdir -p "${HOME}/.vim/undo" "${HOME}/.vim/swap" "${HOME}/.vim/backup"
 
 # Install tools if --tools flag passed
-if [[ "${1:-}" == '--tools' ]]; then
+if [[ "$INSTALL_TOOLS" == true ]]; then
   install_tools
 else
   echo "[pure-vim] Run with --tools to install language tooling (fzf, bat, ripgrep, linters, formatters)"

@@ -1,5 +1,5 @@
 {
-  description = "pure-vim — A single vimrc. Optional modules. Zero plugins. Maximum capability.";
+  description = "pure-vim — Two vimrc versions. Optional modules. Zero plugins. Maximum capability.";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -17,7 +17,7 @@
 
           installPhase = ''
             mkdir -p $out/share/pure-vim
-            cp -r vimrc core ftplugin install.sh $out/share/pure-vim/
+            cp -r vimrc vimrc-vim-8.2 core ftplugin install.sh $out/share/pure-vim/
           '';
 
           meta = with pkgs.lib; {
@@ -41,13 +41,21 @@
           '';
         };
 
+        # nix run github:stefan-hacks/pure-vim#legacy
+        # Launches vim with the Vim 8.2 compatible config
+        apps.legacy = flake-utils.lib.mkApp {
+          drv = pkgs.writeShellScriptBin "pure-vim-legacy" ''
+            export VIMRUNTIME=${pkgs.vim}/share/vim/vim91
+            exec ${pkgs.vim}/bin/vim -u ${pure-vim}/share/pure-vim/vimrc-vim-8.2 "$@"
+          '';
+        };
+
         devShells.default = pkgs.mkShell {
           buildInputs = with pkgs; [
             vim
             # Optional but recommended tooling
             fzf
             bat
-            bat-extras
             ripgrep
             fd
             delta
@@ -55,7 +63,7 @@
             # Language tools
             shellcheck
             shfmt
-            nixfmt
+            nixfmt-rfc-style
             alejandra
             nixpkgs-fmt
             statix
@@ -85,10 +93,81 @@
         };
       })
     // {
+      # NixOS module
+      nixosModules.default = { config, lib, pkgs, ... }:
+        let
+          cfg = config.programs.pure-vim;
+          system = pkgs.stdenv.hostPlatform.system;
+          pkg = self.packages.${system}.default;
+          vimrcFile = if cfg.legacy then "vimrc-vim-8.2" else "vimrc";
+        in
+        {
+          options.programs.pure-vim = {
+            enable = lib.mkEnableOption "pure-vim — zero-plugin Vim configuration";
+
+            legacy = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Use the Vim 8.2 compatible vimrc instead of the modern Vim 9.1+ version.";
+            };
+
+            enableLanguageTools = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Whether to install recommended language tooling (fzf, bat, ripgrep, linters, formatters) system-wide.";
+            };
+          };
+
+          config = lib.mkIf cfg.enable {
+            environment.systemPackages = [ pkgs.vim ] ++ lib.optionals cfg.enableLanguageTools (with pkgs; [
+              fzf
+              bat
+              bat-extras.core
+              ripgrep
+              fd
+              delta
+              universal-ctags
+              shellcheck
+              shfmt
+              nixfmt-rfc-style
+              alejandra
+              nixpkgs-fmt
+              statix
+              nixd
+              yamllint
+              ansible-lint
+              taplo
+              ruff
+              black
+              pyright
+              go
+              gopls
+              golangci-lint
+              rustc
+              cargo
+              rustfmt
+              clippy
+              clang-tools
+              cmake
+              nodejs
+              eslint
+              prettier
+              stylua
+              lua-language-server
+              jq
+            ]);
+            environment.etc."vim/vimrc".source = "${pkg}/share/pure-vim/${vimrcFile}";
+            environment.variables.EDITOR = "vim";
+          };
+        };
+
       # Home Manager module
       homeManagerModules.default = { config, lib, pkgs, ... }:
         let
           cfg = config.programs.pure-vim;
+          system = pkgs.stdenv.hostPlatform.system;
+          pkg = cfg.package;
+          vimrcFile = if cfg.legacy then "vimrc-vim-8.2" else "vimrc";
         in
         {
           options.programs.pure-vim = {
@@ -96,8 +175,14 @@
 
             package = lib.mkOption {
               type = lib.types.package;
-              default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+              default = self.packages.${system}.default;
               description = "The pure-vim package to use.";
+            };
+
+            legacy = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Use the Vim 8.2 compatible vimrc instead of the modern Vim 9.1+ version.";
             };
 
             extraRuntimepaths = lib.mkOption {
@@ -121,15 +206,14 @@
               enable = true;
               extraConfig = ''
                 " pure-vim — injected by home-manager
-                let g:pure_vim_root = '${cfg.package}/share/pure-vim'
-                source ${cfg.package}/share/pure-vim/vimrc
+                let g:pure_vim_root = '${pkg}/share/pure-vim'
+                source ${pkg}/share/pure-vim/${vimrcFile}
               '';
             };
 
             home.packages = lib.mkIf cfg.enableLanguageTools (with pkgs; [
               fzf
               bat
-              bat-extras.core
               ripgrep
               fd
               delta
@@ -138,7 +222,7 @@
               shellcheck
               shfmt
               # Nix
-              nixfmt
+              nixfmt-rfc-style
               alejandra
               nixpkgs-fmt
               statix
@@ -175,13 +259,13 @@
               jq
             ]);
 
-            # Symlink core/ and ftplugin/ so the loader can find them
-            home.file.".vim/core" = {
-              source = "${cfg.package}/share/pure-vim/core";
+            # Symlink core/ and ftplugin/ so the loader can find them (modern vimrc only)
+            home.file.".vim/core" = lib.mkIf (!cfg.legacy) {
+              source = "${pkg}/share/pure-vim/core";
               recursive = true;
             };
-            home.file.".vim/ftplugin" = {
-              source = "${cfg.package}/share/pure-vim/ftplugin";
+            home.file.".vim/ftplugin" = lib.mkIf (!cfg.legacy) {
+              source = "${pkg}/share/pure-vim/ftplugin";
               recursive = true;
             };
           };

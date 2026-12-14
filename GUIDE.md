@@ -31,12 +31,41 @@ This guide documents **every** feature in the `pure-vim` configuration, how it w
 
 ## Installation & Requirements
 
-**Requirements:** Vim 9.1+ on any Linux system. No plugins. No internet.
+`pure-vim` provides **two** vimrc files. Choose the one that matches your Vim version.
 
-**Install:**
+| File | Vim Version | Use Case |
+|---|---|---|
+| `vimrc` | **9.1+** | Daily development with modular `core/` and `ftplugin/` support. |
+| `vimrc-vim-8.2` | **8.2+** | Production servers, containers, CI runners. Self-contained, no modules. |
+
+> **Why Vim 8.2?** RHEL 8/9, CentOS 7/8, Ubuntu 20.04 LTS, and Debian 11 still ship Vim 8.2 by default. It is the most common version on servers you can't upgrade. The legacy vimrc gives you the same Catppuccin theme, commenting engine, and infrastructure syntax without requiring anything beyond a single file.
+
+### Install (modern Vim 9.1+)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc -o ~/.vimrc
+```
+
+Or with the repo and modules:
+
+```bash
+git clone https://github.com/stefan-hacks/pure-vim.git ~/Projects/pure-vim
+cd ~/Projects/pure-vim
+./install.sh
+```
+
+### Install (legacy Vim 8.2)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc-vim-8.2 -o ~/.vimrc
+```
+
+Or with the install script:
+
+```bash
+git clone https://github.com/stefan-hacks/pure-vim.git ~/Projects/pure-vim
+cd ~/Projects/pure-vim
+./install.sh --legacy
 ```
 
 On first launch, Vim silently creates:
@@ -450,7 +479,9 @@ The statusline is built from scratch and changes color based on the current mode
 
 ### How it updates
 
-The `ModeChanged` autocommand triggers `redrawstatus` every time the mode changes, so the color switches instantly.
+The Vim 9.1+ `vimrc` uses the `ModeChanged` autocommand to trigger `redrawstatus` every time the mode changes, so the color switches instantly.
+
+The Vim 8.2 `vimrc-vim-8.2` uses `%!StatusLine()` and a broader set of autocmds (`InsertEnter`, `InsertLeave`, `CmdlineEnter`, `CmdlineLeave`, `WinEnter`, `BufEnter`) to achieve the same effect on older builds that may not support `ModeChanged`.
 
 ---
 
@@ -485,13 +516,15 @@ This prevents the terminal from leaving the cursor as a bar or underline after V
 
 ### How modules load
 
-At the end of `vimrc`, a loader:
+At the end of `vimrc` (Vim 9.1+ only), a loader:
 
 1. Sets `g:pure_vim_root` to the repo directory
 2. Appends the repo path to `runtimepath` so `ftplugin/` is discovered natively
 3. Sources any files in `core/` that exist (`fzf.vim`, `git.vim`, `format.vim`)
 
 All loads are guarded with `filereadable()` — missing files produce no errors.
+
+The legacy `vimrc-vim-8.2` does **not** include this loader. It is a single self-contained file intended for systems where you may only have permission to drop one file into place.
 
 ### `b:undo_ftplugin` convention
 
