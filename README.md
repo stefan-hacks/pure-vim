@@ -162,7 +162,7 @@ let
     owner = "stefan-hacks";
     repo = "pure-vim";
     rev = "main";
-    sha256 = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";  # Update with nix-prefetch-git
+    sha256 = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";  # Update with nix-prefetch-url --unpack
   };
 in
 {
@@ -176,7 +176,9 @@ in
 }
 ```
 
-> To get the correct `sha256`, run: `nix-prefetch-git --url https://github.com/stefan-hacks/pure-vim.git --rev main`
+> To get the correct `sha256`, run: `nix-prefetch-url --unpack https://github.com/stefan-hacks/pure-vim/archive/main.tar.gz`
+>
+> Alternatively, set `sha256 = lib.fakeSha256;`, run `nixos-rebuild`, and copy the hash from the error message.
 
 #### Home Manager
 
