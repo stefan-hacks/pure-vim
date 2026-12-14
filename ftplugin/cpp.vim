@@ -5,7 +5,7 @@ setlocal foldmethod=syntax foldlevel=99
 setlocal commentstring=//\ %s
 
 " Include-search
-setlocal include=^\s*#\s*include\s\+["\u003c]\zs[^"\u003e]\+
+setlocal include=^\s*#\s*include\s\+["<]\zs[^">]\+
 setlocal includeexpr=substitute(v:fname,'\.','/','g')
 setlocal define=^\s*#\s*define\s\+\zs\S\+\ze
 

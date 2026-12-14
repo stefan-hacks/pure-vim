@@ -224,6 +224,9 @@ nix develop github:stefan-hacks/pure-vim
 # Launch Vim with pure-vim config directly from GitHub
 nix run github:stefan-hacks/pure-vim
 
+# Launch with the Vim 8.2 legacy config
+nix run github:stefan-hacks/pure-vim#legacy
+
 # Or clone first, then run locally
 nix run . -- somefile.py
 ```

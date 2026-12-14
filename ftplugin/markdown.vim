@@ -3,7 +3,7 @@
 setlocal tabstop=2 shiftwidth=2 softtabstop=2 expandtab
 setlocal wrap linebreak textwidth=0 wrapmargin=0
 setlocal foldmethod=expr foldlevel=99
-setlocal commentstring=\u003c!--\ %s\ --\u003e
+setlocal commentstring=<!--\ %s\ -->
 
 " Don't trim trailing whitespace — markdown uses it for line breaks
 setlocal formatoptions-=t

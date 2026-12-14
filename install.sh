@@ -323,11 +323,13 @@ ln -sf "$VIMRC_SRC" "${VIM_DIR}/vimrc"
 # Symlink core/ and ftplugin/ directories (only for modern vimrc)
 if [[ "$LEGACY" == false ]]; then
   if [[ -d "${REPO_DIR}/core" ]]; then
+      [[ -e "${VIM_DIR}/core" || -L "${VIM_DIR}/core" ]] && rm -rf "${VIM_DIR}/core"
       ln -sfn "${REPO_DIR}/core" "${VIM_DIR}/core"
       echo "[pure-vim] Linked core/ modules"
   fi
 
   if [[ -d "${REPO_DIR}/ftplugin" ]]; then
+      [[ -e "${VIM_DIR}/ftplugin" || -L "${VIM_DIR}/ftplugin" ]] && rm -rf "${VIM_DIR}/ftplugin"
       ln -sfn "${REPO_DIR}/ftplugin" "${VIM_DIR}/ftplugin"
       echo "[pure-vim] Linked ftplugin/ modules"
   fi
