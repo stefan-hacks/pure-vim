@@ -410,7 +410,7 @@ If you use the Home Manager module or `nix develop`, the following tools are inc
 | Fuzzy finding | `fzf`, `bat`, `bat-extras`, `ripgrep`, `fd` |
 | Diff / tags | `delta`, `universal-ctags` |
 | Shell | `shellcheck`, `shfmt` |
-| Nix | `nixfmt-rfc-style`, `alejandra`, `nixpkgs-fmt`, `statix`, `nixd` |
+| Nix | `nixfmt`, `alejandra`, `nixpkgs-fmt`, `statix`, `nixd` |
 | YAML / Ansible | `yamllint`, `ansible-lint` |
 | TOML | `taplo` |
 | Python | `ruff`, `black`, `pyright` |

@@ -63,7 +63,7 @@
             # Language tools
             shellcheck
             shfmt
-            nixfmt-rfc-style
+            nixfmt
             alejandra
             nixpkgs-fmt
             statix
@@ -122,14 +122,13 @@
             environment.systemPackages = [ pkgs.vim ] ++ lib.optionals cfg.enableLanguageTools (with pkgs; [
               fzf
               bat
-              bat-extras.core
               ripgrep
               fd
               delta
               universal-ctags
               shellcheck
               shfmt
-              nixfmt-rfc-style
+              nixfmt
               alejandra
               nixpkgs-fmt
               statix
@@ -222,7 +221,7 @@
               shellcheck
               shfmt
               # Nix
-              nixfmt-rfc-style
+              nixfmt
               alejandra
               nixpkgs-fmt
               statix

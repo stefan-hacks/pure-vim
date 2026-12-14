@@ -86,7 +86,7 @@ case "$PM" in
     PKGS[ctags]='universal-ctags'
     PKGS[shellcheck]='shellcheck'
     PKGS[shfmt]='shfmt'
-    PKGS[nixfmt]='nixfmt-rfc-style'
+    PKGS[nixfmt]='nixfmt'
     PKGS[alejandra]='alejandra'
     PKGS[yamllint]='yamllint'
     PKGS[ansible-lint]='ansible-lint'
