@@ -8,9 +8,9 @@ Quick reference for every feature in pure-vim. For details, see [`GUIDE.md`](./G
 
 | Mapping | Action |
 |---|---|
-| `\u003cSpace\u003e` | Leader key |
-| `\u003cSpace\u003ew` | Save file |
-| `\u003cSpace\u003eq` | Quit |
+| `<Space>` | Leader key |
+| `<Space>w` | Save file |
+| `<Space>q` | Quit |
 | `:W` | Alias `:w` |
 | `:Q` | Alias `:q` |
 | `:w!!` | Save with sudo |
@@ -25,7 +25,7 @@ Quick reference for every feature in pure-vim. For details, see [`GUIDE.md`](./G
 | `n` / `N` | Next/previous match |
 | `*` / `#` | Search word under cursor (fwd/bwd) |
 | `g*` / `g#` | Partial word search (fwd/bwd) |
-| `\u003cEsc\u003e\u003cEsc\u003e` | Clear search highlights |
+| `<Esc><Esc>` | Clear search highlights |
 
 ---
 
@@ -33,7 +33,7 @@ Quick reference for every feature in pure-vim. For details, see [`GUIDE.md`](./G
 
 | Mapping | Action |
 |---|---|
-| `\u003cSpace\u003et` | Toggle Catppuccin Mocha ↔ Latte |
+| `<Space>t` | Toggle Catppuccin Mocha ↔ Latte |
 
 ---
 
@@ -41,7 +41,7 @@ Quick reference for every feature in pure-vim. For details, see [`GUIDE.md`](./G
 
 | Mapping | Action |
 |---|---|
-| `\u003cSpace\u003ez` | Toggle soft wrap |
+| `<Space>z` | Toggle soft wrap |
 | `j` / `k` | Screen-line movement (when wrap is on, no count) |
 | `0` / `$` | Screen-line start/end (when wrap is on) |
 
@@ -51,11 +51,11 @@ Quick reference for every feature in pure-vim. For details, see [`GUIDE.md`](./G
 
 | Mapping | Action |
 |---|---|
-| `\u003cSpace\u003e\\` | Vertical split |
-| `\u003cSpace\u003e-` | Horizontal split |
-| `\u003cSpace\u003eh/j/k/l` | Focus window left/down/up/right |
-| `\u003cSpace\u003eb` | List buffers → switch |
-| `\u003cSpace\u003ef` | Find file (`:find *`) |
+| `<Space>\\` | Vertical split |
+| `<Space>-` | Horizontal split |
+| `<Space>h/j/k/l` | Focus window left/down/up/right |
+| `<Space>b` | List buffers → switch |
+| `<Space>f` | Find file (`:find *`) |
 
 ---
 
@@ -79,7 +79,7 @@ Quick reference for every feature in pure-vim. For details, see [`GUIDE.md`](./G
 | `gb{motion}` | Toggle block over motion (`gbap`, `gb}`) |
 | `gb` | Toggle block on visual selection |
 
-**Block markers:** `/* */` (nix, tf, hcl, c, go, rust, js, ts, css, php, sql, groovy, puppet), `\u003c!-- --\u003e` (html, xml, md), `--[[ ]]` (lua), `{# #}` (jinja), `{- -}` (haskell). Falls back to line comments if none defined.
+**Block markers:** `/* */` (nix, tf, hcl, c, go, rust, js, ts, css, php, sql, groovy, puppet), `<!-- -->` (html, xml, md), `--[[ ]]` (lua), `{# #}` (jinja), `{- -}` (haskell). Falls back to line comments if none defined.
 
 ---
 
@@ -88,7 +88,7 @@ Quick reference for every feature in pure-vim. For details, see [`GUIDE.md`](./G
 | Mapping | Action |
 |---|---|
 | `J` / `K` | Move selected lines down/up |
-| `\u003c` / `\u003e` | Indent/outdent and reselect |
+| `<` / `>` | Indent/outdent and reselect |
 | `gc` | Line-comment selection |
 | `gb` | Block-comment selection |
 
@@ -98,7 +98,7 @@ Quick reference for every feature in pure-vim. For details, see [`GUIDE.md`](./G
 
 | Mapping | Action |
 |---|---|
-| `\u003cSpace\u003ee` | Open left sidebar tree |
+| `<Space>e` | Open left sidebar tree |
 
 **Inside netrw:**
 | Key | Action |
@@ -163,12 +163,12 @@ Auto-detected infrastructure filetypes:
 
 | Mapping | Action |
 |---|---|
-| `\u003cSpace\u003eF` | Fuzzy find files (with bat preview) |
-| `\u003cSpace\u003es` | Live grep (with bat line preview) |
-| `\u003cSpace\u003eS` | Grep word under cursor |
-| `\u003cSpace\u003eb` | Fuzzy buffer switcher |
-| `\u003cSpace\u003ec` | Fuzzy command palette |
-| `\u003cSpace\u003eH` | Fuzzy help tags |
+| `<Space>F` | Fuzzy find files (with bat preview) |
+| `<Space>s` | Live grep (with bat line preview) |
+| `<Space>S` | Grep word under cursor |
+| `<Space>b` | Fuzzy buffer switcher |
+| `<Space>c` | Fuzzy command palette |
+| `<Space>H` | Fuzzy help tags |
 
 ---
 
@@ -176,12 +176,12 @@ Auto-detected infrastructure filetypes:
 
 | Mapping | Action |
 |---|---|
-| `\u003cSpace\u003em` | Lint → quickfix |
-| `\u003cSpace\u003e=` | Format buffer |
-| `\u003cSpace\u003er` | Run in bottom terminal |
-| `\u003cSpace\u003ei` | Organize imports (Go) |
-| `\u003cSpace\u003et` | Run tests (Go, Rust) |
-| `\u003cSpace\u003edb` | Launch Termdebug (C, C++) |
+| `<Space>m` | Lint → quickfix |
+| `<Space>=` | Format buffer |
+| `<Space>r` | Run in bottom terminal |
+| `<Space>i` | Organize imports (Go) |
+| `<Space>t` | Run tests (Go, Rust) |
+| `<Space>db` | Launch Termdebug (C, C++) |
 
 ---
 
