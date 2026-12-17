@@ -12,7 +12,7 @@
         pkgs = nixpkgs.legacyPackages.${system};
         pure-vim = pkgs.stdenvNoCC.mkDerivation {
           pname = "pure-vim";
-          version = "unstable-${self.shortRev or "dirty"}";
+          version = "${self.shortRev or "dirty"}";
           src = self;
 
           installPhase = ''

@@ -31,7 +31,7 @@ This guide documents **every** feature in the `pure-vim` configuration, how it w
 
 ## Installation & Requirements
 
-`pure-vim` provides **two** vimrc files. Choose the one that matches your Vim version.
+`pure-vim` provides **two** vimrc files. The install script auto-detects your Vim version and picks the right one.
 
 | File | Vim Version | Use Case |
 |---|---|---|
@@ -40,32 +40,47 @@ This guide documents **every** feature in the `pure-vim` configuration, how it w
 
 > **Why Vim 8.2?** RHEL 8/9, CentOS 7/8, Ubuntu 20.04 LTS, and Debian 11 still ship Vim 8.2 by default. It is the most common version on servers you can't upgrade. The legacy vimrc gives you the same Catppuccin theme, commenting engine, and infrastructure syntax without requiring anything beyond a single file.
 
+### Install (auto-detect)
+
+```bash
+# Clone the latest release
+git clone --depth 1 --branch $(curl -s https://api.github.com/repos/stefan-hacks/pure-vim/releases/latest | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/') https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
+cd ~/pure-vim
+
+# Auto-detect Vim version and install
+./install.sh
+
+# Check status without installing
+./install.sh --check
+
+# Upgrade to latest release later
+./install.sh --upgrade
+```
+
 ### Install (modern Vim 9.1+)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc -o ~/.vimrc
+./install.sh --modern
 ```
 
-Or with the repo and modules:
+Or minimal (single file only):
 
 ```bash
-git clone https://github.com/stefan-hacks/pure-vim.git ~/Projects/pure-vim
-cd ~/Projects/pure-vim
-./install.sh
+TAG=$(curl -s https://api.github.com/repos/stefan-hacks/pure-vim/releases/latest | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+curl -fsSL "https://raw.githubusercontent.com/stefan-hacks/pure-vim/${TAG}/vimrc" -o ~/.vimrc
 ```
 
 ### Install (legacy Vim 8.2)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc-vim-8.2 -o ~/.vimrc
+./install.sh --legacy
 ```
 
-Or with the install script:
+Or minimal (single file only):
 
 ```bash
-git clone https://github.com/stefan-hacks/pure-vim.git ~/Projects/pure-vim
-cd ~/Projects/pure-vim
-./install.sh --legacy
+TAG=$(curl -s https://api.github.com/repos/stefan-hacks/pure-vim/releases/latest | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+curl -fsSL "https://raw.githubusercontent.com/stefan-hacks/pure-vim/${TAG}/vimrc-vim-8.2" -o ~/.vimrc
 ```
 
 On first launch, Vim silently creates:

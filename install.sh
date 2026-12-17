@@ -1,48 +1,139 @@
 #!/usr/bin/env bash
 # install.sh — Install pure-vim configuration and optional tooling
-# Usage: ./install.sh [--legacy] [--tools]
-#   --legacy   Install the Vim 8.2 compatible version (vimrc-vim-8.2)
-#              Recommended for production servers and older distros.
-#   --tools    Also install language tooling via system package manager.
+# Usage: ./install.sh [--legacy|--modern] [--tools] [--check] [--upgrade]
+#
+#   Auto-detect: picks the right vimrc based on your Vim version
+#   --modern   Force the Vim 9.1+ config (vimrc) with modules
+#   --legacy   Force the Vim 8.2 config (vimrc-vim-8.2) self-contained
+#   --tools    Install language tooling via system package manager
+#   --check    Show current install status and Vim version
+#   --upgrade  Pull latest release and re-run install
 
 set -euo pipefail
 
+PURE_VIM_VERSION="1.0.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VIM_DIR="${HOME}/.vim"
-LEGACY=false
+FORCE_LEGACY=false
+FORCE_MODERN=false
 INSTALL_TOOLS=false
+CHECK_MODE=false
+UPGRADE_MODE=false
 
 # ---------- Argument parsing ----------
 for arg in "$@"; do
   case "$arg" in
-    --legacy) LEGACY=true ;;
+    --legacy) FORCE_LEGACY=true ;;
+    --modern) FORCE_MODERN=true ;;
     --tools)  INSTALL_TOOLS=true ;;
+    --check)  CHECK_MODE=true ;;
+    --upgrade) UPGRADE_MODE=true ;;
+    --version) echo "pure-vim install.sh v${PURE_VIM_VERSION}"; exit 0 ;;
     --help|-h)
-      echo "Usage: $0 [--legacy] [--tools]"
-      echo "  --legacy  Install vimrc-vim-8.2 (production server compatible)"
-      echo "  --tools   Install language tooling via system package manager"
+      cat <<'USAGE'
+Usage: ./install.sh [OPTIONS]
+
+Options:
+  --modern   Force modern Vim 9.1+ config (with core/ and ftplugin/ modules)
+  --legacy   Force Vim 8.2 compatible config (self-contained single file)
+  --tools    Install recommended language tooling (fzf, bat, ripgrep, etc.)
+  --check    Show current pure-vim install status and Vim version detection
+  --upgrade  Pull the latest release from GitHub and re-install
+  --version  Show install script version
+  --help     Show this help message
+
+Auto-detection:
+  If neither --modern nor --legacy is given, the script detects your Vim
+  version and picks the best vimrc automatically.
+
+Examples:
+  ./install.sh                    # auto-detect Vim version, install config
+  ./install.sh --legacy           # force Vim 8.2 config
+  ./install.sh --modern --tools   # force modern config + install tools
+  ./install.sh --check            # show status without installing
+  ./install.sh --upgrade          # update to latest release
+USAGE
       exit 0
       ;;
   esac
 done
 
-# ---------- Vim version detection ----------
-VIM_VERSION=""
-if command -v vim >/dev/null 2>&1; then
-  VIM_VERSION=$(vim --version | head -1 | sed -n 's/.*Vi IMproved \([0-9.]\+\).*/\1/p')
+# ---------- Upgrade mode ----------
+if [[ "$UPGRADE_MODE" == true ]]; then
+  echo "[pure-vim] Upgrading to latest release ..."
+  cd "$REPO_DIR"
+  git fetch --tags origin >/dev/null 2>&1 || true
+  LATEST_TAG=$(git describe --tags $(git rev-list --tags --max-count=1) 2>/dev/null || echo "")
+  if [[ -z "$LATEST_TAG" ]]; then
+    echo "[pure-vim] No release tags found. Pulling latest main ..."
+    git pull origin main
+  else
+    echo "[pure-vim] Checking out latest release: ${LATEST_TAG}"
+    git checkout "$LATEST_TAG"
+  fi
+  echo "[pure-vim] Re-running install ..."
+  exec "$REPO_DIR/install.sh" "$@"
 fi
 
-# Warn if legacy not requested but vim is old
-if [[ "$LEGACY" == false ]] && [[ -n "$VIM_VERSION" ]]; then
+# ---------- Check mode ----------
+if [[ "$CHECK_MODE" == true ]]; then
+  echo "=== pure-vim status check ==="
+  if command -v vim >/dev/null 2>&1; then
+    VIM_VERSION=$(vim --version | head -1 | sed -n 's/.*Vi IMproved \([0-9.]\+\).*/\1/p')
+    echo "Detected Vim: ${VIM_VERSION}"
+    major=$(echo "$VIM_VERSION" | cut -d. -f1)
+    minor=$(echo "$VIM_VERSION" | cut -d. -f2)
+    if [[ "$major" -ge 9 ]] && [[ "${minor:-0}" -ge 1 ]]; then
+      echo "Recommended vimrc: modern (Vim 9.1+)"
+    else
+      echo "Recommended vimrc: legacy (Vim 8.2)"
+    fi
+  else
+    echo "Vim not found in \$PATH"
+  fi
+
+  if [[ -L "${VIM_DIR}/vimrc" ]]; then
+    TARGET=$(readlink -f "${VIM_DIR}/vimrc" 2>/dev/null || readlink "${VIM_DIR}/vimrc")
+    echo "Current ~/.vim/vimrc -> ${TARGET}"
+    if [[ "$TARGET" == *"vimrc-vim-8.2" ]]; then
+      echo "Installed version: legacy"
+    else
+      echo "Installed version: modern"
+    fi
+  elif [[ -f "${VIM_DIR}/vimrc" ]]; then
+    echo "Current ~/.vim/vimrc: regular file (not managed by pure-vim)"
+  else
+    echo "Current ~/.vim/vimrc: not installed"
+  fi
+
+  if [[ -d "${REPO_DIR}/.git" ]]; then
+    CURRENT_REF=$(git -C "$REPO_DIR" describe --tags --always 2>/dev/null || git -C "$REPO_DIR" rev-parse --short HEAD)
+    echo "pure-vim repo at: ${REPO_DIR} (${CURRENT_REF})"
+  fi
+  exit 0
+fi
+
+# ---------- Vim version detection ----------
+VIM_VERSION=""
+LEGACY=false
+if [[ "$FORCE_LEGACY" == true ]]; then
+  LEGACY=true
+elif [[ "$FORCE_MODERN" == true ]]; then
+  LEGACY=false
+elif command -v vim >/dev/null 2>&1; then
+  VIM_VERSION=$(vim --version | head -1 | sed -n 's/.*Vi IMproved \([0-9.]\+\).*/\1/p')
   major=$(echo "$VIM_VERSION" | cut -d. -f1)
   minor=$(echo "$VIM_VERSION" | cut -d. -f2)
   if [[ "$major" -lt 9 ]] || { [[ "$major" -eq 9 ]] && [[ "${minor:-0}" -lt 1 ]]; }; then
-    echo "[pure-vim] WARNING: Detected Vim ${VIM_VERSION}."
-    echo "[pure-vim] The default vimrc requires Vim 9.1+. For Vim 8.2, run:"
-    echo "             ./install.sh --legacy"
-    echo "[pure-vim] Press Ctrl+C to abort, or Enter to continue anyway..."
-    read -r
+    LEGACY=true
+    echo "[pure-vim] Auto-detected Vim ${VIM_VERSION} — selecting legacy vimrc."
+  else
+    LEGACY=false
+    echo "[pure-vim] Auto-detected Vim ${VIM_VERSION} — selecting modern vimrc."
   fi
+else
+  echo "[pure-vim] Vim not found in \$PATH — defaulting to modern vimrc."
+  LEGACY=false
 fi
 
 # ---------- Package manager detection ----------

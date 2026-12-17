@@ -6,6 +6,8 @@
 
 Built for any Linux system — from your daily driver to a bare production server.
 
+[![Latest Release](https://img.shields.io/github/v/release/stefan-hacks/pure-vim?sort=semver)](https://github.com/stefan-hacks/pure-vim/releases)
+
 </div>
 
 ---
@@ -31,19 +33,28 @@ Choose the method that fits your platform.
 
 ### Quick Install Script (Any Linux)
 
-```bash
-# Clone the repo
-git clone https://github.com/stefan-hacks/pure-vim.git ~/Projects/pure-vim
-cd ~/Projects/pure-vim
+The install script **auto-detects** your Vim version and picks the right config automatically.
 
-# For Vim 9.1+ (workstation / daily driver)
+```bash
+# Clone the latest release
+git clone --depth 1 --branch $(curl -s https://api.github.com/repos/stefan-hacks/pure-vim/releases/latest | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/') https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
+cd ~/pure-vim
+
+# Auto-detect Vim version and install
 ./install.sh
 
-# For Vim 8.2 (production servers / older distros)
-./install.sh --legacy
+# Force a specific version if you prefer
+./install.sh --modern   # Vim 9.1+ with modules
+./install.sh --legacy   # Vim 8.2 self-contained
 
-# Also install language tooling (fzf, bat, ripgrep, linters, formatters)
-./install.sh --legacy --tools
+# Install recommended language tooling too
+./install.sh --tools
+
+# Check your current install status
+./install.sh --check
+
+# Upgrade to the latest release later
+./install.sh --upgrade
 ```
 
 The script auto-detects your package manager, symlinks the correct `vimrc`, and optionally installs tooling.
@@ -114,11 +125,14 @@ cd ~/pure-vim
 #### Generic / No Package Manager
 
 ```bash
-# Minimal install — vimrc only
-curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc -o ~/.vimrc
+# Minimal install — uses latest release tag automatically
+TAG=$(curl -s https://api.github.com/repos/stefan-hacks/pure-vim/releases/latest | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
 
-# Legacy (Vim 8.2) minimal install
-curl -fsSL https://raw.githubusercontent.com/stefan-hacks/pure-vim/main/vimrc-vim-8.2 -o ~/.vimrc
+# Modern vimrc (Vim 9.1+)
+curl -fsSL "https://raw.githubusercontent.com/stefan-hacks/pure-vim/${TAG}/vimrc" -o ~/.vimrc
+
+# Legacy vimrc (Vim 8.2)
+curl -fsSL "https://raw.githubusercontent.com/stefan-hacks/pure-vim/${TAG}/vimrc-vim-8.2" -o ~/.vimrc
 ```
 
 ---
@@ -131,7 +145,8 @@ Add `pure-vim` as an input to your `flake.nix`:
 
 ```nix
 {
-  inputs.pure-vim.url = "github:stefan-hacks/pure-vim";
+  inputs.pure-vim.url = "github:stefan-hacks/pure-vim";  # Always follows main
+  # inputs.pure-vim.url = "github:stefan-hacks/pure-vim/v1.0.0";  # Pinned release
 
   outputs = { self, nixpkgs, pure-vim, ... }:
     # In your NixOS configuration
@@ -154,6 +169,8 @@ Add `pure-vim` as an input to your `flake.nix`:
 
 #### Standard `configuration.nix` (No Flakes)
 
+Pin to a specific release for reproducible builds:
+
 ```nix
 { config, pkgs, ... }:
 
@@ -161,7 +178,7 @@ let
   pure-vim = pkgs.fetchFromGitHub {
     owner = "stefan-hacks";
     repo = "pure-vim";
-    rev = "main";
+    rev = "v1.0.0";  # Pin to a release tag
     sha256 = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";  # Update with nix-prefetch-url --unpack
   };
 in
@@ -176,7 +193,8 @@ in
 }
 ```
 
-> To get the correct `sha256`, run: `nix-prefetch-url --unpack https://github.com/stefan-hacks/pure-vim/archive/main.tar.gz`
+> To get the correct `sha256`, run:
+> `nix-prefetch-url --unpack https://github.com/stefan-hacks/pure-vim/archive/v1.0.0.tar.gz`
 >
 > Alternatively, set `sha256 = lib.fakeSha256;`, run `nixos-rebuild`, and copy the hash from the error message.
 
@@ -198,14 +216,18 @@ Then add the input to your flake:
 
 ```nix
 # flake.nix inputs
-pure-vim.url = "github:stefan-hacks/pure-vim";
+pure-vim.url = "github:stefan-hacks/pure-vim";        # latest main
+# pure-vim.url = "github:stefan-hacks/pure-vim/v1.0.0"; # pinned release
 ```
 
 #### Nix Profile (Imperative)
 
 ```bash
-# Install into your profile
+# Install latest from main
 nix profile install github:stefan-hacks/pure-vim
+
+# Pin to a specific release
+nix profile install github:stefan-hacks/pure-vim/v1.0.0
 
 # Or build the package
 nix build github:stefan-hacks/pure-vim
