@@ -11,7 +11,7 @@
 
 set -euo pipefail
 
-PURE_VIM_VERSION="1.0.0"
+PURE_VIM_VERSION="1.1.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VIM_DIR="${HOME}/.vim"
 FORCE_LEGACY=false
