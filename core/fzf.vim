@@ -7,7 +7,7 @@
 " ============================================================
 
 " Guard: skip if popup_create or term_start are unavailable
-if !exists('*popup_create') || !exists('*term_start')
+if !has("patch-8.1.1705") || !exists("*popup_create") || !exists("*term_start")
   finish
 endif
 
@@ -137,7 +137,9 @@ function! s:FzfBuffers() abort
         \ {line -> execute('buffer ' . fnameescape(split(line, "\t")[0]))})
 endfunction
 
-nnoremap <silent> <Leader>b :call <SID>FzfBuffers()<CR>
+if s:has_fzf
+  nnoremap <silent> <Leader>b :call <SID>FzfBuffers()<CR>
+endif
 
 " ---------- Command palette ----------
 function! s:FzfCommands() abort

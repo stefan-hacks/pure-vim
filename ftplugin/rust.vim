@@ -12,7 +12,6 @@ setlocal define=^\s*\(fn\\|struct\\|enum\\|impl\\|trait\\|type\\|macro_rules\)\s
 " Format: rustfmt
 if executable('rustfmt')
   setlocal formatprg=rustfmt
-  nnoremap <buffer> <Leader>= :%!rustfmt<CR>
 endif
 
 " Lint: cargo clippy (preferred) > rustc
@@ -28,7 +27,7 @@ endif
 
 " Run current file or project
 nnoremap <buffer> <Leader>r :botright term cargo run<CR>
-nnoremap <buffer> <Leader>t :botright term cargo test<CR>
+nnoremap <buffer> <Leader>T :botright term cargo test<CR>
 
 setlocal omnifunc=syntaxcomplete#Complete
 

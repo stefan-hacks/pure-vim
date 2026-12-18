@@ -184,7 +184,7 @@ set nojoinspaces
 silent! set smoothscroll
 ```
 
-An `augroup SoftWrap` enforces `wrap linebreak textwidth=0 wrapmargin=0 formatoptions-=t` on **every** `FileType` event. Many ftplugins (like `gitcommit`) force `textwidth` — this overrides them.
+An `augroup SoftWrap` enforces `wrap linebreak textwidth=0 wrapmargin=0 formatoptions-=t` on **every** `FileType` event. Many ftplugins (like `gitcommit`) force `textwidth` — this overrides them, and the repo's own ftplugins no longer set it.
 
 | Mapping | Action |
 |---|---|
@@ -494,9 +494,7 @@ The statusline is built from scratch and changes color based on the current mode
 
 ### How it updates
 
-The Vim 9.1+ `vimrc` uses the `ModeChanged` autocommand to trigger `redrawstatus` every time the mode changes, so the color switches instantly.
-
-The Vim 8.2 `vimrc-vim-8.2` uses `%!StatusLine()` and a broader set of autocmds (`InsertEnter`, `InsertLeave`, `CmdlineEnter`, `CmdlineLeave`, `WinEnter`, `BufEnter`) to achieve the same effect on older builds that may not support `ModeChanged`.
+The statusline is `%!StatusLine()` on every version. Where `ModeChanged` exists (9.0+) it triggers `redrawstatus` on each mode change; older builds use a broader set of autocmds (`InsertEnter`, `InsertLeave`, `CmdlineEnter`, `CmdlineLeave`, `WinEnter`, `BufEnter`) for the same effect.
 
 ---
 
@@ -522,7 +520,9 @@ This prevents the terminal from leaving the cursor as a bar or underline after V
 ~/.vim/
 ├── vimrc              # Core config (mandatory)
 ├── core/              # Optional feature modules
-│   └── fzf.vim        # Floating popup fzf + bat
+│   ├── fzf.vim        # Floating popup fzf + bat
+│   ├── git.vim        # Status, diff vs HEAD, blame, log
+│   └── format.vim     # Safe :Format, :TrimWhitespace
 └── ftplugin/          # Language-specific modules
     ├── sh.vim
     ├── python.vim
@@ -531,15 +531,15 @@ This prevents the terminal from leaving the cursor as a bar or underline after V
 
 ### How modules load
 
-At the end of `vimrc` (Vim 9.1+ only), a loader:
+At the end of `vimrc` (all supported versions), a loader:
 
-1. Sets `g:pure_vim_root` to the repo directory
-2. Appends the repo path to `runtimepath` so `ftplugin/` is discovered natively
+1. Sets `g:pure_vim_root` to the repo directory (symlinks are resolved, so `ln -s repo/vimrc ~/.vimrc` works)
+2. Appends the repo path to `runtimepath` so `ftplugin/` is discovered natively, unless it is already visible there
 3. Sources any files in `core/` that exist (`fzf.vim`, `git.vim`, `format.vim`)
 
 All loads are guarded with `filereadable()` — missing files produce no errors.
 
-The legacy `vimrc-vim-8.2` does **not** include this loader. It is a single self-contained file intended for systems where you may only have permission to drop one file into place.
+If you can only drop a single file onto a machine, `vimrc` alone works: the loader skips whatever is absent.
 
 ### `b:undo_ftplugin` convention
 
@@ -549,7 +549,7 @@ Every `ftplugin/*.vim` defines `b:undo_ftplugin` so Vim can cleanly revert setti
 
 ## Fuzzy Finding (fzf)
 
-The `core/fzf.vim` module provides floating popup fzf integration using Vim 8.1+ `popup_create()` and `term_start()`.
+The `core/fzf.vim` module provides floating popup fzf integration using `popup_create()` and `term_start()` (needs Vim 8.1.1705+; the module silently skips itself on older builds, and `<Space>b` keeps its `:ls` fallback).
 
 ### Requirements
 
@@ -593,10 +593,10 @@ Each `ftplugin/{lang}.vim` is loaded automatically by Vim when opening a file of
 | Mapping | Action |
 |---|---|
 | `<Space>m` | Lint (`makeprg` → quickfix) |
-| `<Space>=` | Format (`formatprg`) |
+| `<Space>=` | Format (`formatprg`; only replaces the buffer if the formatter succeeds) |
 | `<Space>r` | Run in bottom terminal |
 | `<Space>i` | Organize imports (Go) |
-| `<Space>t` | Run tests (Go, Rust) |
+| `<Space>T` | Run tests (Go, Rust) |
 | `<Space>db` | Launch Termdebug (C, C++) |
 
 ### Language-specific details

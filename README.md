@@ -14,16 +14,16 @@ Built for any Linux system — from your daily driver to a bare production serve
 
 ## Two Versions for Two Worlds
 
-`pure-vim` ships with **two** vimrc files because the Vim version on your workstation and your production servers are rarely the same.
+`pure-vim` is **one** `vimrc` that adapts to the Vim you have, because the version on your workstation and on your production servers are rarely the same. Newer features (`ModeChanged`, popup `wildoptions`, `cursorlineopt`, `<Cmd>`) are feature-detected at startup, so the same file runs on **Vim 8.0 through 9.x**.
 
 | File | Vim Version | Use Case |
 |---|---|---|
-| `vimrc` | **Vim 9.1+** | Daily development. Modern features, modular loader, optional `core/` and `ftplugin/` modules. |
-| `vimrc-vim-8.2` | **Vim 8.2+** | Production servers, containers, CI/CD runners, and older distros. Self-contained single file. |
+| `vimrc` | **Vim 8.0+** | Everything: workstation, servers, containers, CI/CD. Works as a single file; auto-loads the optional `core/` and `ftplugin/` modules when present. |
+| `vimrc-vim-8.2` | **Vim 8.0+** | Symlink to `vimrc`, kept so existing links, the Nix flake and `--legacy` keep working. |
 
-> **Why Vim 8.2?** Most enterprise Linux distributions (RHEL 8/9, CentOS 7/8, Ubuntu 20.04 LTS, Debian 11) ship Vim 8.2 by default. It is the most common version you'll encounter on servers you can't upgrade. The `vimrc-vim-8.2` file is deliberately self-contained: drop it in and it works — no modules, no extra directories, no surprises.
+> **Tested on:** Vim 8.0.1763 (RHEL 8), 8.1.2269 (Ubuntu 20.04), 8.2.5172 and 9.1. Vim 7.x (e.g. CentOS 7) is not supported; the config prints a warning and stops.
 
-Both versions share the same **Catppuccin theme**, **commenting engine**, **infrastructure syntax detection**, and **key mappings**. The 9.1+ version simply adds newer Vim capabilities (mode-colored statusline via `ModeChanged`, popup menu wildoptions, cursorlineopt) and the ability to auto-load language modules.
+Every Vim version gets the same **Catppuccin theme**, **commenting engine**, **infrastructure syntax detection** and **key mappings**; only the mechanism differs (for example the statusline refreshes through `ModeChanged` where it exists and through a broader set of autocmds where it does not).
 
 ---
 
@@ -66,29 +66,26 @@ The script auto-detects your package manager, symlinks the correct `vimrc`, and 
 #### RHEL / CentOS / Fedora / Rocky Linux / AlmaLinux
 
 ```bash
-# Install Vim (Vim 9.0+ on Fedora, 8.2 on RHEL 8/9)
+# Install Vim (Fedora: 9.x, RHEL 9: 8.2, RHEL 8: 8.0; all supported)
 sudo dnf install vim
 
 # Clone and install
 git clone https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
 cd ~/pure-vim
-./install.sh --legacy   # RHEL 8/9 ships Vim 8.2
-# or
-./install.sh            # Fedora 39+ ships Vim 9.1+
+./install.sh
 ```
 
 #### Debian / Ubuntu
 
 ```bash
 # Debian 12 / Ubuntu 22.04+ ship Vim 9.0+
-# Ubuntu 20.04 LTS ships Vim 8.1 — use --legacy
+# Ubuntu 20.04 LTS ships Vim 8.1 (supported)
 sudo apt-get install vim
 
 git clone https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
 cd ~/pure-vim
 ./install.sh            # Debian 12+, Ubuntu 22.04+
 # or
-./install.sh --legacy   # Ubuntu 20.04 LTS, Debian 11
 ```
 
 #### Arch / Manjaro / EndeavourOS
@@ -119,7 +116,7 @@ sudo apk add vim
 
 git clone https://github.com/stefan-hacks/pure-vim.git ~/pure-vim
 cd ~/pure-vim
-./install.sh --legacy   # Alpine typically ships Vim 8.2
+./install.sh
 ```
 
 #### Generic / No Package Manager
@@ -188,8 +185,8 @@ in
   environment.etc."vim/vimrc".source = "${pure-vim}/vimrc";
   environment.variables.EDITOR = "vim";
 
-  # Option 2: Use the vim 8.2 legacy config for older environments
-  # environment.etc."vim/vimrc".source = "${pure-vim}/vimrc-vim-8.2";
+  # Option 2: the same vimrc, e.g. for older environments
+  # environment.etc."vim/vimrc".source = "${pure-vim}/vimrc";
 }
 ```
 
@@ -207,7 +204,7 @@ in
   programs.pure-vim = {
     enable = true;
     enableLanguageTools = true;  # Installs fzf, bat, ripgrep, linters, formatters
-    # legacy = true;             # Use vimrc-vim-8.2 instead of vimrc
+    # legacy = true;             # No longer needed; kept for compatibility
   };
 }
 ```
@@ -246,7 +243,7 @@ nix develop github:stefan-hacks/pure-vim
 # Launch Vim with pure-vim config directly from GitHub
 nix run github:stefan-hacks/pure-vim
 
-# Launch with the Vim 8.2 legacy config
+# Launch (legacy alias of the same config)
 nix run github:stefan-hacks/pure-vim#legacy
 
 # Or clone first, then run locally
@@ -259,7 +256,7 @@ nix run . -- somefile.py
 
 `pure-vim` is a carefully crafted, self-contained Vim configuration designed for infrastructure engineers, developers, and anyone who needs a powerful editing environment on machines where they can't (or won't) install plugins.
 
-The core lives in **one file** (`vimrc` or `vimrc-vim-8.2`). Optional modules (`core/`, `ftplugin/`) extend the modern version with fuzzy finding, language-specific tooling, and more — but the base config works perfectly standalone.
+The core lives in **one file** (`vimrc`). Optional modules (`core/`, `ftplugin/`) extend it with fuzzy finding, git helpers, safe formatting, language-specific tooling, and more — but the base config works perfectly standalone.
 
 No plugin manager. No `colors/` directory. No internet required.
 
@@ -286,7 +283,7 @@ Both **Mocha** (dark) and **Latte** (light) palettes are included as pure Vim sc
 Lines wrap visually without inserting actual newlines — perfect for reading logs and prose without corrupting files.
 
 - `wrap` + `linebreak` + `breakindent`
-- `textwidth=0` enforced across all filetypes (ftplugins can't override it)
+- `textwidth=0` enforced across all filetypes (ftplugins can't override it; none try to)
 - Toggle wrapping on/off with `<Space>z`
 
 ### 🗂️ Infrastructure Syntax Support
@@ -383,7 +380,7 @@ A custom statusline that changes color based on your current mode:
 - **Red** — Replace
 - **Peach** — Command-line
 
-Updates instantly via the `ModeChanged` autocommand (Vim 9.1+). The Vim 8.2 version uses `InsertEnter`/`InsertLeave`/`CmdlineEnter`/`CmdlineLeave`/`WinEnter`/`BufEnter` for the same effect.
+Updates instantly via the `ModeChanged` autocommand where Vim has it (9.0+); older versions fall back to `InsertEnter`/`InsertLeave`/`CmdlineEnter`/`CmdlineLeave`/`WinEnter`/`BufEnter`.
 
 ### 🖥️ Kitty Terminal Optimization
 
@@ -416,8 +413,7 @@ Gracefully degrades on other terminals.
 
 ## Requirements
 
-- **Vim 9.1+** for the modern `vimrc` (with modules)
-- **Vim 8.2+** for the legacy `vimrc-vim-8.2` (self-contained)
+- **Vim 8.0+** (one `vimrc`; modules need 8.1.1705+ for the fzf popup, everything else works on 8.0)
 - Any Linux terminal (Kitty recommended for full feature set)
 - Zero plugins. Zero dependencies for the base config.
 - **Optional:** `fzf` + `bat` for fuzzy finding; `rg` for ripgrep search
@@ -448,15 +444,17 @@ If you use the Home Manager module or `nix develop`, the following tools are inc
 ## Directory Structure
 
 ```
-~/.vim/                    # Modern version (Vim 9.1+)
+~/.vim/                    # Vim 8.0+
 ├── vimrc                  # Main config (single file, works alone)
 ├── core/
-│   └── fzf.vim            # Floating popup fzf + bat (optional)
+│   ├── fzf.vim            # Floating popup fzf + bat (optional, Vim 8.1.1705+)
+│   ├── git.vim            # Status / diff vs HEAD / blame / log (needs git)
+│   └── format.vim         # Safe :Format and :TrimWhitespace
 └── ftplugin/
     ├── sh.vim             # Bash/Shell
     ├── nix.vim            # Nix
     ├── yaml.vim           # YAML
-    ├── yaml.ansible.vim   # Ansible
+    ├── ansible.vim        # Ansible (yaml.ansible)
     ├── toml.vim           # TOML
     ├── dosini.vim         # INI
     ├── python.vim         # Python
@@ -470,7 +468,7 @@ If you use the Home Manager module or `nix develop`, the following tools are inc
     ├── json.vim           # JSON
     └── markdown.vim       # Markdown
 
-~/.vimrc                   # Legacy version (Vim 8.2) — single self-contained file
+~/.vimrc                   # Alternative: the vimrc alone, no modules
 ```
 
 ---
@@ -517,7 +515,7 @@ If you use the Home Manager module or `nix develop`, the following tools are inc
 | `<Space>=` | Format current file |
 | `<Space>r` | Run current file in bottom terminal |
 | `<Space>i` | Organize imports (Go: goimports) |
-| `<Space>t` | Run tests (Go, Rust) |
+| `<Space>T` | Run tests (Go, Rust) |
 | `<Space>db` | Launch Termdebug (C/C++) |
 
 ---
@@ -546,7 +544,7 @@ If you use the Home Manager module or `nix develop`, the following tools are inc
 └─────────────────────────────────────┘
 ```
 
-The core is a single `vimrc`. Optional modules (`core/`, `ftplugin/`) auto-load if present (Vim 9.1+ only).
+The core is a single `vimrc`. Optional modules (`core/`, `ftplugin/`) auto-load if present (any supported Vim).
 
 ---
 

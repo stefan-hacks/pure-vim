@@ -10,7 +10,6 @@ setlocal includeexpr=substitute(v:fname,'"','','g')
 " Format: gofmt is the canonical Go formatter
 if executable('gofmt')
   setlocal formatprg=gofmt
-  nnoremap <buffer> <Leader>= :%!gofmt<CR>
 endif
 
 " Import: goimports (preferred) > gofmt
@@ -33,7 +32,7 @@ endif
 nnoremap <buffer> <Leader>r :botright term go run %<CR>
 
 " Test current file
-nnoremap <buffer> <Leader>t :botright term go test %:p:h<CR>
+nnoremap <buffer> <Leader>T :botright term go test %:p:h<CR>
 
 setlocal omnifunc=syntaxcomplete#Complete
 

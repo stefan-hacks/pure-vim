@@ -177,10 +177,11 @@ Auto-detected infrastructure filetypes:
 | Mapping | Action |
 |---|---|
 | `<Space>m` | Lint → quickfix |
-| `<Space>=` | Format buffer |
+| `<Space>=` | Format buffer (safe: a failing formatter leaves the text untouched) |
+| `<Space>gs` / `gd` / `gb` / `gl` | Git status / diff vs HEAD / blame line / file log |
 | `<Space>r` | Run in bottom terminal |
 | `<Space>i` | Organize imports (Go) |
-| `<Space>t` | Run tests (Go, Rust) |
+| `<Space>T` | Run tests (Go, Rust) |
 | `<Space>db` | Launch Termdebug (C, C++) |
 
 ---

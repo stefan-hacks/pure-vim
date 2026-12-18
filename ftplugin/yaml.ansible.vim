@@ -1,4 +1,4 @@
-" ~/.vim/ftplugin/yaml.ansible.vim — Ansible support for pure-vim
+" ~/.vim/ftplugin/ansible.vim — Ansible support for pure-vim
 " Requires: ansible-lint (lint), yamlfmt (format)
 setlocal tabstop=2 shiftwidth=2 softtabstop=2 expandtab
 setlocal indentkeys-=0#
@@ -15,10 +15,8 @@ endif
 " Format: yamlfmt or prettier
 if executable('yamlfmt')
   setlocal formatprg=yamlfmt
-  nnoremap <buffer> <Leader>= :%!yamlfmt<CR>
 elseif executable('prettier')
   setlocal formatprg=prettier\ --parser\ yaml
-  nnoremap <buffer> <Leader>= :%!prettier --parser yaml<CR>
 endif
 
 " Run playbook in bottom terminal

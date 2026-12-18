@@ -13,10 +13,8 @@ endif
 " Format: jq (preferred) > python json.tool
 if executable('jq')
   setlocal formatprg=jq\ .
-  nnoremap <buffer> <Leader>= :%!jq .<CR>
 elseif executable('python3')
   setlocal formatprg=python3\ -m\ json.tool
-  nnoremap <buffer> <Leader>= :%!python3 -m json.tool<CR>
 endif
 
 setlocal omnifunc=syntaxcomplete#Complete

@@ -99,7 +99,7 @@
           cfg = config.programs.pure-vim;
           system = pkgs.stdenv.hostPlatform.system;
           pkg = self.packages.${system}.default;
-          vimrcFile = if cfg.legacy then "vimrc-vim-8.2" else "vimrc";
+          vimrcFile = "vimrc";
         in
         {
           options.programs.pure-vim = {
@@ -166,7 +166,7 @@
           cfg = config.programs.pure-vim;
           system = pkgs.stdenv.hostPlatform.system;
           pkg = cfg.package;
-          vimrcFile = if cfg.legacy then "vimrc-vim-8.2" else "vimrc";
+          vimrcFile = "vimrc";
         in
         {
           options.programs.pure-vim = {
@@ -258,12 +258,12 @@
               jq
             ]);
 
-            # Symlink core/ and ftplugin/ so the loader can find them (modern vimrc only)
-            home.file.".vim/core" = lib.mkIf (!cfg.legacy) {
+            # Symlink core/ and ftplugin/ so the loader can find them (works for every supported Vim)
+            home.file.".vim/core" = {
               source = "${pkg}/share/pure-vim/core";
               recursive = true;
             };
-            home.file.".vim/ftplugin" = lib.mkIf (!cfg.legacy) {
+            home.file.".vim/ftplugin" = {
               source = "${pkg}/share/pure-vim/ftplugin";
               recursive = true;
             };

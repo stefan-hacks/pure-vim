@@ -2,9 +2,9 @@
 # install.sh — Install pure-vim configuration and optional tooling
 # Usage: ./install.sh [--legacy|--modern] [--tools] [--check] [--upgrade]
 #
-#   Auto-detect: picks the right vimrc based on your Vim version
-#   --modern   Force the Vim 9.1+ config (vimrc) with modules
-#   --legacy   Force the Vim 8.2 config (vimrc-vim-8.2) self-contained
+#   Auto-detect: works with Vim 8.0+
+#   --modern   Force the adaptive vimrc (default, Vim 8.0+)
+#   --legacy   Accepted for compatibility; same adaptive vimrc
 #   --tools    Install language tooling via system package manager
 #   --check    Show current install status and Vim version
 #   --upgrade  Pull latest release and re-run install
@@ -34,8 +34,8 @@ for arg in "$@"; do
 Usage: ./install.sh [OPTIONS]
 
 Options:
-  --modern   Force modern Vim 9.1+ config (with core/ and ftplugin/ modules)
-  --legacy   Force Vim 8.2 compatible config (self-contained single file)
+  --modern   Force adaptive vimrc (Vim 8.0+, default)
+  --legacy   Accepted for compatibility (same vimrc)
   --tools    Install recommended language tooling (fzf, bat, ripgrep, etc.)
   --check    Show current pure-vim install status and Vim version detection
   --upgrade  Pull the latest release from GitHub and re-install
@@ -43,13 +43,12 @@ Options:
   --help     Show this help message
 
 Auto-detection:
-  If neither --modern nor --legacy is given, the script detects your Vim
-  version and picks the best vimrc automatically.
+  The adaptive vimrc works with Vim 8.0 through 9.x. Only Vim 7.x is unsupported.
 
 Examples:
-  ./install.sh                    # auto-detect Vim version, install config
-  ./install.sh --legacy           # force Vim 8.2 config
-  ./install.sh --modern --tools   # force modern config + install tools
+  ./install.sh                    # auto-detect, install config
+  ./install.sh --legacy           # compatibility flag (same result)
+  ./install.sh --modern --tools   # force adaptive config + install tools
   ./install.sh --check            # show status without installing
   ./install.sh --upgrade          # update to latest release
 USAGE
@@ -82,11 +81,10 @@ if [[ "$CHECK_MODE" == true ]]; then
     VIM_VERSION=$(vim --version | head -1 | sed -n 's/.*Vi IMproved \([0-9.]\+\).*/\1/p')
     echo "Detected Vim: ${VIM_VERSION}"
     major=$(echo "$VIM_VERSION" | cut -d. -f1)
-    minor=$(echo "$VIM_VERSION" | cut -d. -f2)
-    if [[ "$major" -ge 9 ]] && [[ "${minor:-0}" -ge 1 ]]; then
-      echo "Recommended vimrc: modern (Vim 9.1+)"
+    if [[ "$major" -ge 8 ]]; then
+      echo "Supported: yes (Vim 8.0+)"
     else
-      echo "Recommended vimrc: legacy (Vim 8.2)"
+      echo "Supported: no (Vim 7.x is not supported)"
     fi
   else
     echo "Vim not found in \$PATH"
@@ -96,9 +94,9 @@ if [[ "$CHECK_MODE" == true ]]; then
     TARGET=$(readlink -f "${VIM_DIR}/vimrc" 2>/dev/null || readlink "${VIM_DIR}/vimrc")
     echo "Current ~/.vim/vimrc -> ${TARGET}"
     if [[ "$TARGET" == *"vimrc-vim-8.2" ]]; then
-      echo "Installed version: legacy"
+      echo "Installed version: legacy symlink (points to adaptive vimrc)"
     else
-      echo "Installed version: modern"
+      echo "Installed version: adaptive vimrc"
     fi
   elif [[ -f "${VIM_DIR}/vimrc" ]]; then
     echo "Current ~/.vim/vimrc: regular file (not managed by pure-vim)"
@@ -123,17 +121,14 @@ elif [[ "$FORCE_MODERN" == true ]]; then
 elif command -v vim >/dev/null 2>&1; then
   VIM_VERSION=$(vim --version | head -1 | sed -n 's/.*Vi IMproved \([0-9.]\+\).*/\1/p')
   major=$(echo "$VIM_VERSION" | cut -d. -f1)
-  minor=$(echo "$VIM_VERSION" | cut -d. -f2)
-  if [[ "$major" -lt 9 ]] || { [[ "$major" -eq 9 ]] && [[ "${minor:-0}" -lt 1 ]]; }; then
-    LEGACY=true
-    echo "[pure-vim] Auto-detected Vim ${VIM_VERSION} — selecting legacy vimrc."
-  else
-    LEGACY=false
-    echo "[pure-vim] Auto-detected Vim ${VIM_VERSION} — selecting modern vimrc."
+  if [[ "$major" -lt 8 ]]; then
+    echo "[pure-vim] WARNING: Detected Vim ${VIM_VERSION}; pure-vim needs Vim 8.0 or newer."
+    echo "[pure-vim] Press Ctrl+C to abort, or Enter to continue anyway..."
+    read -r
   fi
+  echo "[pure-vim] Auto-detected Vim ${VIM_VERSION} — using adaptive vimrc (Vim 8.0+)."
 else
-  echo "[pure-vim] Vim not found in \$PATH — defaulting to modern vimrc."
-  LEGACY=false
+  echo "[pure-vim] Vim not found in \$PATH — will install adaptive vimrc."
 fi
 
 # ---------- Package manager detection ----------
@@ -391,13 +386,11 @@ install_tools() {
 echo "[pure-vim] Installing from ${REPO_DIR} ..."
 
 # Determine which vimrc to use
+VIMRC_SRC="${REPO_DIR}/vimrc"
 if [[ "$LEGACY" == true ]]; then
-  VIMRC_SRC="${REPO_DIR}/vimrc-vim-8.2"
-  echo "[pure-vim] Using Vim 8.2 compatible config (vimrc-vim-8.2)"
-else
-  VIMRC_SRC="${REPO_DIR}/vimrc"
-  echo "[pure-vim] Using modern Vim 9.1+ config (vimrc)"
+  echo "[pure-vim] --legacy is no longer needed: one vimrc now adapts to Vim 8.0+"
 fi
+echo "[pure-vim] Using ${VIMRC_SRC}"
 
 # Backup existing ~/.vim/vimrc if present and not already a symlink
 if [[ -f "${VIM_DIR}/vimrc" && ! -L "${VIM_DIR}/vimrc" ]]; then
@@ -412,7 +405,7 @@ mkdir -p "${VIM_DIR}"
 ln -sf "$VIMRC_SRC" "${VIM_DIR}/vimrc"
 
 # Symlink core/ and ftplugin/ directories (only for modern vimrc)
-if [[ "$LEGACY" == false ]]; then
+if true; then
   if [[ -d "${REPO_DIR}/core" ]]; then
       [[ -e "${VIM_DIR}/core" || -L "${VIM_DIR}/core" ]] && rm -rf "${VIM_DIR}/core"
       ln -sfn "${REPO_DIR}/core" "${VIM_DIR}/core"
@@ -424,9 +417,6 @@ if [[ "$LEGACY" == false ]]; then
       ln -sfn "${REPO_DIR}/ftplugin" "${VIM_DIR}/ftplugin"
       echo "[pure-vim] Linked ftplugin/ modules"
   fi
-else
-  echo "[pure-vim] Legacy mode: core/ and ftplugin/ are NOT linked."
-  echo "[pure-vim] The 8.2 vimrc is self-contained and does not load modules."
 fi
 
 # Ensure persistent directories exist

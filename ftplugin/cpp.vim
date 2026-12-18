@@ -12,7 +12,6 @@ setlocal define=^\s*#\s*define\s\+\zs\S\+\ze
 " Format: clang-format
 if executable('clang-format')
   setlocal formatprg=clang-format
-  nnoremap <buffer> <Leader>= :%!clang-format<CR>
 endif
 
 " Compile & lint: clang++ preferred > g++

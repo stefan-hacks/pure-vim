@@ -14,10 +14,8 @@ endif
 " Format: yamlfmt or prettier
 if executable('yamlfmt')
   setlocal formatprg=yamlfmt
-  nnoremap <buffer> <Leader>= :%!yamlfmt<CR>
 elseif executable('prettier')
   setlocal formatprg=prettier\ --parser\ yaml
-  nnoremap <buffer> <Leader>= :%!prettier --parser yaml<CR>
 endif
 
 setlocal omnifunc=syntaxcomplete#Complete

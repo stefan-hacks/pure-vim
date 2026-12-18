@@ -13,7 +13,6 @@ endif
 " Format: taplo fmt
 if executable('taplo')
   setlocal formatprg=taplo\ fmt\ -
-  nnoremap <buffer> <Leader>= :%!taplo fmt -<CR>
 endif
 
 setlocal omnifunc=syntaxcomplete#Complete

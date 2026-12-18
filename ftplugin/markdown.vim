@@ -11,10 +11,8 @@ setlocal formatoptions-=t
 " Format: prettier (preferred) > mdformat
 if executable('prettier')
   setlocal formatprg=prettier\ --parser\ markdown
-  nnoremap <buffer> <Leader>= :%!prettier --parser markdown<CR>
 elseif executable('mdformat')
   setlocal formatprg=mdformat\ -
-  nnoremap <buffer> <Leader>= :%!mdformat -<CR>
 endif
 
 " Preview in browser (requires xdg-open or open)

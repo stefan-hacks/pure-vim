@@ -18,7 +18,6 @@ endif
 " Format: shfmt
 if executable('shfmt')
   setlocal formatprg=shfmt\ -i\ 4\ -ci
-  nnoremap <buffer> <Leader>= :%!shfmt -i 4 -ci<CR>
 endif
 
 " Keywords for completion from syntax

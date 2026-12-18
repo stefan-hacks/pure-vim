@@ -19,7 +19,6 @@ endif
 " Format: prettier
 if executable('prettier')
   setlocal formatprg=prettier\ --parser\ typescript
-  nnoremap <buffer> <Leader>= :%!prettier --parser typescript<CR>
 endif
 
 " Run current file with ts-node

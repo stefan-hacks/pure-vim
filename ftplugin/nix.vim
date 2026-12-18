@@ -20,13 +20,10 @@ endif
 " Format: nixfmt or alejandra or nixpkgs-fmt
 if executable('alejandra')
   setlocal formatprg=alejandra
-  nnoremap <buffer> <Leader>= :%!alejandra<CR>
 elseif executable('nixfmt')
   setlocal formatprg=nixfmt
-  nnoremap <buffer> <Leader>= :%!nixfmt<CR>
 elseif executable('nixpkgs-fmt')
   setlocal formatprg=nixpkgs-fmt
-  nnoremap <buffer> <Leader>= :%!nixpkgs-fmt<CR>
 endif
 
 setlocal omnifunc=syntaxcomplete#Complete

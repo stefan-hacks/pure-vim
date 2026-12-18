@@ -23,7 +23,6 @@ endif
 " Format: prettier
 if executable('prettier')
   setlocal formatprg=prettier\ --parser\ babel
-  nnoremap <buffer> <Leader>= :%!prettier --parser babel<CR>
 endif
 
 " Run current file with node

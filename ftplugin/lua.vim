@@ -19,7 +19,6 @@ endif
 " Format: stylua (preferred)
 if executable('stylua')
   setlocal formatprg=stylua\ -
-  nnoremap <buffer> <Leader>= :%!stylua -<CR>
 endif
 
 " Run current file

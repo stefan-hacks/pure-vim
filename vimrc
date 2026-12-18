@@ -1,6 +1,11 @@
 " ============================================================
-"  ~/.vimrc — Vim 9.1, zero plugins, built-in Catppuccin, kitty-tuned
+"  ~/.vimrc — Vim 8.0 → 9.x, zero plugins, built-in Catppuccin, kitty-tuned
+"  One file for every version: newer features are feature-detected.
 " ============================================================
+if v:version < 800
+  echohl WarningMsg | echom 'pure-vim needs Vim 8.0 or newer (found ' . v:version . ')' | echohl None
+  finish
+endif
 set nocompatible
 let mapleader = " "
 let g:cat_flavour = 'mocha'          " mocha | latte  (toggle with <leader>t)
@@ -43,7 +48,9 @@ endif
 " ---------- UI ----------
 set number relativenumber
 set cursorline
-set cursorlineopt=number,screenline
+if exists('+cursorlineopt')
+  set cursorlineopt=number,screenline
+endif
 set scrolloff=8
 set sidescrolloff=8
 set signcolumn=yes
@@ -52,7 +59,9 @@ set noshowmode
 set showcmd
 set wildmenu
 set wildmode=longest:full,full
-set wildoptions=pum
+if exists('+wildoptions')
+  silent! set wildoptions=pum
+endif
 set splitbelow splitright
 set synmaxcol=500
 set list
@@ -270,12 +279,21 @@ function! s:Search(key) abort
   let s:from_search = 1
   return a:key
 endfunction
+" :nohlsearch has no effect when run directly inside an autocmd, so it is
+" queued as typed input instead (<Cmd> where available, else a : command)
+function! s:NoHl() abort
+  if has('patch-8.2.1978')
+    call feedkeys("\<Cmd>nohlsearch\<CR>", 'n')
+  else
+    call feedkeys("\<C-\>\<C-n>:nohlsearch\<CR>", 'n')
+  endif
+endfunction
 function! s:AutoNoHl() abort
   if !v:hlsearch | return | endif
   if s:from_search
     let s:from_search = 0
   else
-    call feedkeys("\<Cmd>nohlsearch\<CR>", 'n')
+    call s:NoHl()
   endif
 endfunction
 for k in ['n', 'N', '*', '#', 'g*', 'g#', '/', '?']
@@ -284,7 +302,7 @@ endfor
 augroup AutoNoHl
   autocmd!
   autocmd CursorMoved * call s:AutoNoHl()
-  autocmd InsertEnter * call feedkeys("\<Cmd>nohlsearch\<CR>", 'n')
+  autocmd InsertEnter * call s:NoHl()
 augroup END
 
 " ---------- Indentation ----------
@@ -305,8 +323,11 @@ augroup END
 " ============================================================
 let g:is_bash = 1                          " /bin/sh scripts get bash highlighting
 let g:vim_json_conceal = 0
-let g:markdown_fenced_languages = ['bash=sh', 'sh', 'nix', 'yaml', 'json',
-      \ 'dockerfile', 'hcl', 'terraform', 'python', 'toml', 'systemd']
+" Only list languages whose syntax file exists, else Vim throws E484 on every .md
+let s:fenced = ['bash=sh', 'sh', 'nix', 'yaml', 'json', 'dockerfile', 'hcl',
+      \ 'terraform', 'python', 'toml', 'systemd']
+let g:markdown_fenced_languages = filter(copy(s:fenced),
+      \ {_, v -> !empty(globpath(&runtimepath, 'syntax/' . split(v, '=')[-1] . '.vim'))})
 
 " Terraform: use the bundled terraform syntax if present, otherwise hcl
 let s:tf_ft = empty(globpath(&runtimepath, 'syntax/terraform.vim')) ? 'hcl' : 'terraform'
@@ -532,6 +553,20 @@ set undodir=~/.vim/undo//
 set directory=~/.vim/swap//
 set backupdir=~/.vim/backup//
 
+" 'autoread' alone only fires after shell commands; poll on focus/idle too
+augroup AutoRead
+  autocmd!
+  autocmd FocusGained,BufEnter,CursorHold,CursorHoldI *
+        \ if mode() !~# '[cR!]' && getcmdwintype() ==# '' | silent! checktime | endif
+augroup END
+
+" Never persist undo history for temp/secret files (it would store their contents)
+augroup NoSecretUndo
+  autocmd!
+  autocmd BufNewFile,BufReadPre /tmp/*,/var/tmp/*,/dev/shm/*,*.gpg,*.asc,*.age,*/.ssh/*
+        \ setlocal noundofile
+augroup END
+
 augroup RestorePos
   autocmd!
   autocmd BufReadPost * if line("'\"") > 1 && line("'\"") <= line("$") |
@@ -548,8 +583,9 @@ augroup END
 nnoremap <leader>w :w<CR>
 nnoremap <leader>q :q<CR>
 nnoremap <leader>e :Lexplore<CR>
-nnoremap <leader>\ :vsplit<CR>    " Split right
-nnoremap <leader>- :split<CR>     " Split below
+" Splits (no trailing comments: " would become part of a :map rhs)
+nnoremap <leader>\ :vsplit<CR>
+nnoremap <leader>- :split<CR>
 nnoremap <leader>b :ls<CR>:b<Space>
 nnoremap <leader>f :find *
 
@@ -592,16 +628,23 @@ let s:modes = {
       \ 'R': ['REPLACE', 'StlReplace'], 'c': ['COMMAND', 'StlCommand'],
       \ 't': ['TERMINAL', 'StlInsert']}
 
-function! StatusMode() abort
+function! StatusLine() abort
   let [l:name, l:grp] = get(s:modes, mode(), [mode(), 'StlNormal'])
-  return '%#' . l:grp . '# ' . l:name . ' %#StlFile#'
+  return '%#' . l:grp . '# ' . l:name
+        \ . ' %#StlFile# %f%m%r%h%w'
+        \ . ' %#StlMid#%=%y %{&fileencoding?&fileencoding:&encoding} [%{&fileformat}]'
+        \ . ' %#StlPos# %l:%c %p%%'
 endfunction
 
-set statusline=%{%StatusMode()%}\ %f%m%r%h%w\ %#StlMid#%=%y\ %{&fileencoding?&fileencoding:&encoding}\ [%{&fileformat}]\ %#StlPos#\ %l:%c\ %p%%\
+set statusline=%!StatusLine()
 
 augroup StatusRefresh
   autocmd!
-  autocmd ModeChanged * redrawstatus
+  if exists('##ModeChanged')
+    autocmd ModeChanged * redrawstatus
+  else
+    autocmd InsertEnter,InsertLeave,CmdlineEnter,CmdlineLeave,WinEnter,BufEnter * redrawstatus
+  endif
 augroup END
 
 " ---------- Reset cursor shape on exit ----------
@@ -613,22 +656,22 @@ augroup END
 " ============================================================
 "  Modular Architecture — pure-vim
 " ============================================================
-" This vimrc supports loading modules from core/ and ftplugin/
-" directories relative to this file.  Each module is optional
-" and gracefully degrades if missing.
-" ------------------------------------------------------------
-" To install: clone this repo and run ./install.sh
-" Or manually: ln -sf /path/to/pure-vim ~/.vim
+" Loads optional modules from core/ and ftplugin/ next to this file.
+" Works for both the 9.1 and the 8.2 vimrc; every module guards itself
+" and the config stays fully functional if the directories are absent.
+" Install: ./install.sh  (or: ln -s /path/to/pure-vim/vimrc ~/.vimrc)
 " ============================================================
 
-let g:pure_vim_root = expand('<sfile>:p:h')
+" resolve() follows symlinks, so ~/.vimrc -> repo/vimrc finds the repo
+let g:pure_vim_root = fnamemodify(resolve(expand('<sfile>:p')), ':h')
 
-" Add repo root to runtimepath so ftplugin/ is discovered natively
+" Add the repo to 'runtimepath' only if its ftplugin/ is not already
+" visible (e.g. via ~/.vim/ftplugin symlinks) -- avoids double sourcing.
 if isdirectory(g:pure_vim_root . '/ftplugin')
+      \ && empty(findfile('ftplugin/yaml.ansible.vim', &runtimepath))
   let &runtimepath .= ',' . g:pure_vim_root
 endif
 
-" Source optional core modules (silent! = no error if file missing)
 for s:module in ['fzf', 'git', 'format']
   let s:modpath = g:pure_vim_root . '/core/' . s:module . '.vim'
   if filereadable(s:modpath)
