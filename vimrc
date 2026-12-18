@@ -620,6 +620,75 @@ let g:netrw_banner = 0
 let g:netrw_liststyle = 3
 let g:netrw_winsize = 25
 
+" ---------- Statusline extras (git + filetype icons, pure Vimscript) ----------
+" Opt-in: let g:pure_vim_statusline_extras = 0 to disable
+let g:pure_vim_statusline_extras = get(g:, 'pure_vim_statusline_extras', 1)
+
+" Icon table — Nerd Font codepoints with text fallbacks.
+" Set g:pure_vim_nerd_font = 0 if your terminal lacks Nerd Fonts.
+let g:pure_vim_nerd_font = get(g:, 'pure_vim_nerd_font', 1)
+
+let s:ft_icon = {
+      \ 'rust': ['', 'rs'], 'nix': ['❄', 'nix'], 'go': ['�', 'go'],
+      \ 'python': ['', 'py'], 'javascript': ['', 'js'],
+      \ 'typescript': ['�', 'ts'], 'lua': ['�', 'lua'], 'c': ['�', 'c'],
+      \ 'cpp': ['�', 'cpp'], 'sh': ['', 'sh'], 'bash': ['', 'sh'],
+      \ 'zsh': ['', 'zsh'], 'markdown': ['', 'md'], 'json': ['�', 'json'],
+      \ 'yaml': ['�', 'yml'], 'yaml.ansible': ['�', 'ansible'],
+      \ 'toml': ['�', 'toml'], 'vim': ['�', 'vim'],
+      \ 'dockerfile': ['', 'docker'], 'terraform': ['�', 'tf'],
+      \ 'hcl': ['�', 'hcl'], 'default': ['�', '']}
+
+function! s:StatusIcon() abort
+  if !g:pure_vim_statusline_extras | return '' | endif
+  let l:ft = &filetype
+  let [l:sym, l:txt] = get(s:ft_icon, l:ft, s:ft_icon['default'])
+  if g:pure_vim_nerd_font | return ' ' . l:sym | endif
+  return empty(l:txt) ? '' : ' [' . l:txt . ']'
+endfunction
+
+" Git info — cached per buffer, refreshed on BufEnter / FocusGained / ShellCmdPost
+function! s:GitBranch() abort
+  if !executable('git') | return '' | endif
+  let l:dir = expand('%:p:h')
+  if empty(l:dir) | let l:dir = getcwd() | endif
+  let l:out = system('git -C ' . shellescape(l:dir) . ' branch --show-current 2>/dev/null')
+  if v:shell_error | return '' | endif
+  return trim(l:out)
+endfunction
+
+function! s:GitDirty() abort
+  if !executable('git') | return '' | endif
+  let l:dir = expand('%:p:h')
+  if empty(l:dir) | let l:dir = getcwd() | endif
+  let l:out = system('git -C ' . shellescape(l:dir) . ' status --porcelain 2>/dev/null')
+  if v:shell_error | return '' | endif
+  return empty(trim(l:out)) ? 'clean' : 'dirty'
+endfunction
+
+function! s:UpdateGitCache() abort
+  if !g:pure_vim_statusline_extras | return | endif
+  " Throttle: max once per 3 seconds per buffer
+  if localtime() - get(b:, 'pure_git_cache', 0) < 3 | return | endif
+  let b:pure_git_cache = localtime()
+  let b:pure_git_branch = s:GitBranch()
+  let b:pure_git_dirty = s:GitDirty()
+endfunction
+
+function! s:GitStatusSegment() abort
+  if !g:pure_vim_statusline_extras | return '' | endif
+  let l:branch = get(b:, 'pure_git_branch', '')
+  if empty(l:branch) | return '' | endif
+  let l:sym = g:pure_vim_nerd_font ? '' : 'git:'
+  let l:dirty = get(b:, 'pure_git_dirty', '')
+  if g:pure_vim_nerd_font
+    let l:marker = l:dirty ==# 'dirty' ? '✎' : '✓'
+  else
+    let l:marker = l:dirty ==# 'dirty' ? '*' : ''
+  endif
+  return ' ' . l:sym . ' ' . l:branch . (empty(l:marker) ? '' : ' ' . l:marker)
+endfunction
+
 " ---------- Statusline (colors follow the mode) ----------
 let s:modes = {
       \ 'n': ['NORMAL',  'StlNormal'],  'i': ['INSERT',  'StlInsert'],
@@ -630,9 +699,12 @@ let s:modes = {
 
 function! StatusLine() abort
   let [l:name, l:grp] = get(s:modes, mode(), [mode(), 'StlNormal'])
+  let l:icon = s:StatusIcon()
+  let l:git = s:GitStatusSegment()
   return '%#' . l:grp . '# ' . l:name
-        \ . ' %#StlFile# %f%m%r%h%w'
-        \ . ' %#StlMid#%=%y %{&fileencoding?&fileencoding:&encoding} [%{&fileformat}]'
+        \ . '%#StlFile#' . l:icon . ' %f%m%r%h%w'
+        \ . '%#StlMid#' . l:git
+        \ . ' %=%y %{&fileencoding?&fileencoding:&encoding} [%{&fileformat}]'
         \ . ' %#StlPos# %l:%c %p%%'
 endfunction
 
@@ -646,6 +718,14 @@ augroup StatusRefresh
     autocmd InsertEnter,InsertLeave,CmdlineEnter,CmdlineLeave,WinEnter,BufEnter * redrawstatus
   endif
 augroup END
+
+" Update git cache when relevant
+if g:pure_vim_statusline_extras
+  augroup PureGitCache
+    autocmd!
+    autocmd BufEnter,FocusGained,ShellCmdPost * call s:UpdateGitCache()
+  augroup END
+endif
 
 " ---------- Reset cursor shape on exit ----------
 augroup CleanExit

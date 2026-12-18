@@ -385,6 +385,15 @@ A custom statusline that changes color based on your current mode:
 - **Red** — Replace
 - **Peach** — Command-line
 
+It also shows **content-aware context** — entirely via pure Vimscript, no plugins:
+
+| Segment | What it shows | Example |
+|---|---|---|
+| Filetype icon | Nerd Font symbol (or text fallback) for the current filetype | `` for Rust, `❄` for Nix, `` for Python |
+| Git branch | Current branch + dirty/clean indicator (calls `git` in the background, cached) | ` main ✎` (uncommitted changes) or ` main ✓` (clean) |
+
+Set `let g:pure_vim_statusline_extras = 0` in your vimrc to disable the extras and keep only the mode-colored bar. Set `let g:pure_vim_nerd_font = 0` to use plain-text fallbacks instead of symbols.
+
 Updates instantly via the `ModeChanged` autocommand where Vim has it (9.0+); older versions fall back to `InsertEnter`/`InsertLeave`/`CmdlineEnter`/`CmdlineLeave`/`WinEnter`/`BufEnter`.
 
 ### 🖥️ Kitty Terminal Optimization
